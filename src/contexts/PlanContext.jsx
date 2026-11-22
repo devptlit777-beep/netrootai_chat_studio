@@ -8,6 +8,7 @@ const PlanContext = createContext({
   accessExpired: false,
   planEndDate: null,
   autoRenew: false,
+  cancelAtPeriodEnd: false,
   featureAccess: {},
   lifetimePptCount: 0,
   walletBalance: 0.00,
@@ -30,6 +31,7 @@ export function PlanProvider({ children }) {
   const [accessExpired, setAccessExpired] = useState(false);
   const [planEndDate, setPlanEndDate] = useState(null);
   const [autoRenew, setAutoRenew] = useState(false);
+  const [cancelAtPeriodEnd, setCancelAtPeriodEnd] = useState(false);
   const [featureAccess, setFeatureAccess] = useState({});
   const [lifetimePptCount, setLifetimePptCount] = useState(0);
   const [walletBalance, setWalletBalance] = useState(0.00);
@@ -40,6 +42,7 @@ export function PlanProvider({ children }) {
       setAccessExpired(false);
       setPlanEndDate(null);
       setAutoRenew(false);
+      setCancelAtPeriodEnd(false);
       setFeatureAccess({});
       setLifetimePptCount(0);
       setWalletBalance(0.00);
@@ -53,6 +56,7 @@ export function PlanProvider({ children }) {
       setAccessExpired(Boolean(data.access_expired));
       setPlanEndDate(data.current_period_end || null);
       setAutoRenew(Boolean(data.auto_renew));
+      setCancelAtPeriodEnd(Boolean(data.cancel_at_period_end));
       setFeatureAccess(data.feature_access || {});
       setLifetimePptCount(Number(data.lifetime_ppt_count || 0));
       if (data.wallet_balance !== undefined) {
@@ -63,6 +67,7 @@ export function PlanProvider({ children }) {
       setAccessExpired(false);
       setPlanEndDate(null);
       setAutoRenew(false);
+      setCancelAtPeriodEnd(false);
       setFeatureAccess({});
       setLifetimePptCount(0);
       setWalletBalance(0.00);
@@ -101,6 +106,7 @@ export function PlanProvider({ children }) {
       accessExpired,
       planEndDate,
       autoRenew,
+      cancelAtPeriodEnd,
       featureAccess,
       lifetimePptCount,
       walletBalance,

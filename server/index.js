@@ -3223,6 +3223,7 @@ function subscriptionSummary(subscription, fallbackPlan = 'free', freeTrialEndsA
         plan_status: active || (!paidPlan && !freeTrialExpired) ? 'active' : 'expired',
         current_period_end: paidPlan ? periodEnd : freeTrialEndsAt,
         auto_renew: Boolean(active && !subscription?.cancel_at_period_end),
+        cancel_at_period_end: Boolean(active && subscription?.cancel_at_period_end),
         subscription_status: subscription?.status || (paidPlan ? 'active' : 'free'),
         interval_months: intervalMonths,
         access_expired: !active && (paidPlan || freeTrialExpired),
@@ -3444,6 +3445,88 @@ async function handleCancelSubscription(req, res) {
     }
 
     sendJson(res, 200, { plan: scheduledCancellation ? 'pro' : 'free', cancel_at_period_end: scheduledCancellation, current_period_end: scheduledCancellation ? stripePeriodEnd : null });
+}
+
+async function handleResumeSubscription(req, res) {
+    const { email } = await readJson(req);
+    const normalizedEmail = email?.trim().toLowerCase();
+    if (!normalizedEmail) { sendJson(res, 400, { error: 'email is required.' }); return; }
+
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceRoleKey) { sendJson(res, 500, { error: 'Supabase not configured.' }); return; }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
+    let user;
+    if (typeof supabase.auth.admin.getUserByEmail === 'function') {
+        const { data, error: userError } = await supabase.auth.admin.getUserByEmail(normalizedEmail);
+        if (userError) { sendJson(res, 500, { error: userError.message }); return; }
+        user = data;
+    } else {
+        const { data: userData, error: usersError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        if (usersError) { sendJson(res, 500, { error: usersError.message }); return; }
+        user = userData?.users?.find(candidate => candidate.email?.toLowerCase() === normalizedEmail);
+    }
+    if (!user) { sendJson(res, 404, { error: 'User not found.' }); return; }
+
+    const { data: subscription, error: subscriptionError } = await supabase.from('subscriptions')
+        .select('plan, status, current_period_end, cancel_at_period_end, stripe_subscription_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+    if (subscriptionError) { sendJson(res, 500, { error: subscriptionError.message }); return; }
+    if (!subscription?.stripe_subscription_id || !subscription.cancel_at_period_end) {
+        sendJson(res, 409, { error: 'There is no scheduled subscription cancellation to resume.' });
+        return;
+    }
+    if (subscription.current_period_end && new Date(subscription.current_period_end).getTime() <= Date.now()) {
+        sendJson(res, 409, { error: 'The subscription period has ended. Choose Pro to start a new subscription.' });
+        return;
+    }
+
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeKey) { sendJson(res, 500, { error: 'Stripe not configured.' }); return; }
+
+    let updatedSubscription;
+    try {
+        const stripe = new Stripe(stripeKey);
+        updatedSubscription = await stripe.subscriptions.update(subscription.stripe_subscription_id, {
+            cancel_at_period_end: false,
+        });
+    } catch (err) {
+        console.error(`[stripe] resume-subscription failed for ${normalizedEmail}: ${err.message}`);
+        sendJson(res, 502, { error: 'Unable to resume your subscription. Please try again.' });
+        return;
+    }
+
+    const subscriptionData = stripeSubscriptionData(updatedSubscription);
+    const currentPeriodEnd = subscriptionData.current_period_end || subscription.current_period_end;
+    if (
+        updatedSubscription.cancel_at_period_end ||
+        !['active', 'trialing', 'past_due'].includes(subscriptionData.status) ||
+        new Date(currentPeriodEnd).getTime() <= Date.now()
+    ) {
+        sendJson(res, 409, { error: 'This subscription can no longer be resumed. Choose Pro to start a new subscription.' });
+        return;
+    }
+
+    const { error: updateError } = await supabase.from('subscriptions').update({
+        status: subscriptionData.status,
+        current_period_end: currentPeriodEnd,
+        interval_months: subscriptionData.interval_months,
+        cancel_at_period_end: false,
+        updated_at: new Date().toISOString(),
+    }).eq('user_id', user.id);
+    if (updateError) {
+        console.error(`[stripe] resumed subscription but failed to sync local billing status for ${normalizedEmail}: ${updateError.message}`);
+        sendJson(res, 500, { error: 'Renewal was restored, but your billing status could not be refreshed. Please reload or contact support.' });
+        return;
+    }
+
+    sendJson(res, 200, {
+        plan: subscription.plan || 'pro',
+        cancel_at_period_end: false,
+        current_period_end: currentPeriodEnd,
+    });
 }
 
 // Called from the success page — verifies the session directly with Stripe
@@ -5285,6 +5368,10 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'POST' && req.url === '/api/cancel-subscription') {
         try { await handleCancelSubscription(req, res); } catch (e) { sendJson(res, 500, { error: e.message }); }
+        return;
+    }
+    if (req.method === 'POST' && req.url === '/api/resume-subscription') {
+        try { await handleResumeSubscription(req, res); } catch (e) { sendJson(res, 500, { error: e.message }); }
         return;
     }
     if (req.method === 'POST' && req.url === '/api/verify-session') {

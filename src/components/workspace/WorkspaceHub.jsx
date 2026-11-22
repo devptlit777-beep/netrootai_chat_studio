@@ -2024,7 +2024,6 @@ export default function WorkspaceHub({ darkMode = true }) {
                     <div className="text-sm font-semibold text-gray-300">
                       {thisWeekUsage.spend_usd > 0 ? `$${thisWeekUsage.spend_usd.toFixed(4)} spent` : 'No spend this week'}
                     </div>
-                    <span className="text-[10px] text-gray-500 mt-1">NetRoot 20% Margin Active</span>
                   </div>
 
                   {/* Card 2: Requests */}
@@ -3054,7 +3053,6 @@ console.log(completion.choices[0].message.content);`
                 <div className={`p-5 rounded-2xl border ${darkMode ? 'bg-[#121212] border-[#222]' : 'bg-white border-gray-200'}`}>
                   <span className="text-[11px] text-gray-400 block mb-1">Weekly Spend</span>
                   <div className="text-2xl font-bold font-mono text-emerald-400">${thisWeekUsage.spend_usd.toFixed(4)}</div>
-                  <span className="text-[10px] text-gray-500 mt-1 block">Includes 20% NetRoot margin</span>
                 </div>
                 <div className={`p-5 rounded-2xl border ${darkMode ? 'bg-[#121212] border-[#222]' : 'bg-white border-gray-200'}`}>
                   <span className="text-[11px] text-gray-400 block mb-1">Weekly Requests</span>

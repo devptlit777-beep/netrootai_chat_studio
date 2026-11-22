@@ -4,6 +4,7 @@ const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 
 const PLACE_TYPES = {
     'catering.restaurant': ['restaurant'], 'catering.cafe': ['cafe'],
+    'catering.bakery': ['bakery'], 'commercial.store': ['store'],
     'accommodation.hotel': ['hotel'], 'tourism.attraction': ['tourist_attraction'],
     'tourism.museum': ['museum'], 'leisure.park': ['park'],
     'commercial.supermarket': ['supermarket'], 'healthcare.pharmacy': ['pharmacy'],

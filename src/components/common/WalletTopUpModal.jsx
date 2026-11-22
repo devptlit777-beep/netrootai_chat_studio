@@ -195,12 +195,16 @@ export default function WalletTopUpModal({ isOpen, onClose, darkMode = true, req
                 placeholder="Or enter custom amount (e.g. 15)"
                 value={customAmount}
                 onChange={handleCustomChange}
-                className={`w-full pl-9 pr-4 py-2.5 rounded-2xl text-xs font-semibold border outline-none transition-all ${
+                className={`w-full pl-9 pr-4 py-2.5 rounded-2xl text-sm font-semibold border outline-none transition-all ${
+                  darkMode
+                    ? 'bg-[#181818] text-white placeholder-gray-500'
+                    : 'bg-white text-gray-900 placeholder-gray-400'
+                } ${
                   isCustom && amountToCharge >= 1
                     ? 'border-blue-500 ring-2 ring-blue-500/20'
                     : darkMode
-                    ? 'bg-[#181818] border-[#2a2a2a] text-white placeholder-gray-500 focus:border-blue-500'
-                    : 'bg-white border-gray-200 text-gray-900 placeholder-gray-400 focus:border-blue-500'
+                    ? 'border-[#2a2a2a] focus:border-blue-500'
+                    : 'border-gray-200 focus:border-blue-500'
                 }`}
               />
             </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Check, Zap, Star, Shield, CreditCard, ArrowUpRight, History } from 'lucide-react';
+import { Loader2, Check, Zap, Star, Shield, CreditCard, ArrowUpRight, History, X } from 'lucide-react';
 import { usePlan } from '../contexts/PlanContext';
 import { useAuth } from '../contexts/AuthContext';
 import API_BASE from '../lib/api';
@@ -9,11 +9,12 @@ import WalletTopUpModal from './common/WalletTopUpModal';
 
 export default function Billing({ darkMode }) {
   const { t } = useTranslation();
-  const { plan, refresh, autoRenew, planEndDate, walletBalance, refreshWallet } = usePlan();
+  const { plan, refresh, autoRenew, cancelAtPeriodEnd, planEndDate, walletBalance, refreshWallet } = usePlan();
   const { user } = useAuth();
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [error, setError] = useState('');
   const [downgradeMessage, setDowngradeMessage] = useState('');
+  const [showDowngradeConfirm, setShowDowngradeConfirm] = useState(false);
   const [planLimits, setPlanLimits] = useState(DEFAULT_PLAN_LIMITS);
   const [months, setMonths] = useState(1);
   const [autoRenewChoice, setAutoRenewChoice] = useState(true);
@@ -31,6 +32,15 @@ export default function Billing({ darkMode }) {
   }, []);
 
   useEffect(() => {
+    if (!showDowngradeConfirm) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setShowDowngradeConfirm(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showDowngradeConfirm]);
+
+  useEffect(() => {
     if (!user?.email) return;
     setLoadingTransactions(true);
     fetch(`${API_BASE}/api/wallet/transactions?email=${encodeURIComponent(user.email)}`)
@@ -45,9 +55,24 @@ export default function Billing({ darkMode }) {
   const freeLimit = planLimits.free?.dailyTokenLimit || DEFAULT_PLAN_LIMITS.free.dailyTokenLimit;
   const proLimit = planLimits.pro?.dailyTokenLimit || DEFAULT_PLAN_LIMITS.pro.dailyTokenLimit;
   const fluxImageLimit = getModelImageLimit('pro', 'black-forest-labs/FLUX.1-schnell') || 10;
+  const downgradeBenefits = plan === 'enterprise'
+    ? [
+      t('billing.downgradeEnterpriseLimits'),
+      t('billing.downgradeEnterpriseAccess'),
+      t('billing.downgradeEnterpriseProFeatures'),
+      t('billing.downgradeEnterpriseSupport'),
+    ]
+    : [
+      t('billing.downgradeTokens', { pro: proLimit.toLocaleString(), free: freeLimit.toLocaleString() }),
+      t('billing.downgradeModels'),
+      t('billing.downgradeStudio'),
+      t('billing.downgradeMedia'),
+      t('billing.downgradeWalletCredits'),
+    ];
+  const paidPlanName = plan === 'enterprise' ? t('common.enterprise') : t('common.pro');
 
   async function handleUpgrade(planId) {
-    if (!user?.email) return;
+    if (!user?.email || planId === 'free') return;
     setError('');
     setDowngradeMessage('');
     setLoadingPlan(planId);
@@ -69,7 +94,7 @@ export default function Billing({ darkMode }) {
 
   async function handleCancelSubscription() {
     if (!user?.email) return;
-    if (!window.confirm(t('billing.cancelConfirm'))) return;
+    setShowDowngradeConfirm(false);
     setError('');
     setDowngradeMessage('');
     setLoadingPlan('free');
@@ -91,6 +116,37 @@ export default function Billing({ darkMode }) {
       }
     } catch {
       setError(t('billing.networkErrorCancel'));
+    } finally {
+      setLoadingPlan(null);
+    }
+  }
+
+  async function handleResumeSubscription() {
+    if (!user?.email) return;
+    setError('');
+    setDowngradeMessage('');
+    setLoadingPlan('resume');
+    try {
+      const res = await fetch(`${API_BASE}/api/resume-subscription`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: user.email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 409) await refresh();
+        setError(data.error || t('billing.failedResume'));
+        return;
+      }
+      await refresh();
+      setDowngradeMessage(t('billing.resumeSuccess', {
+        plan: paidPlanName,
+        date: data.current_period_end
+          ? new Date(data.current_period_end).toLocaleDateString()
+          : t('billing.currentCycleEnd'),
+      }));
+    } catch {
+      setError(t('billing.networkErrorResume'));
     } finally {
       setLoadingPlan(null);
     }
@@ -401,12 +457,44 @@ export default function Billing({ darkMode }) {
                   p.id !== 'free' && (
                     <button
                       type="button"
-                      onClick={handleCancelSubscription}
-                      disabled={loadingPlan === 'free'}
-                      className={`w-full py-2.5 rounded-xl text-xs font-semibold border transition-all ${darkMode ? 'border-[#333] hover:border-red-500/50 hover:bg-red-500/10 text-gray-400 hover:text-red-400' : 'border-gray-200 hover:border-red-300 hover:bg-red-50 text-gray-500 hover:text-red-600'
-                        }`}
+                      onClick={cancelAtPeriodEnd ? handleResumeSubscription : () => setShowDowngradeConfirm(true)}
+                      disabled={loadingPlan === 'free' || loadingPlan === 'resume' || (!autoRenew && !cancelAtPeriodEnd)}
+                      className={`w-full py-2.5 rounded-xl text-xs font-semibold border transition-all ${
+                        cancelAtPeriodEnd
+                          ? darkMode
+                            ? 'border-blue-500/40 hover:border-blue-400 hover:bg-blue-500/10 text-blue-300 hover:text-blue-200'
+                            : 'border-blue-200 hover:border-blue-300 hover:bg-blue-50 text-blue-600'
+                          : darkMode
+                            ? 'border-[#333] hover:border-red-500/50 hover:bg-red-500/10 text-gray-400 hover:text-red-400'
+                            : 'border-gray-200 hover:border-red-300 hover:bg-red-50 text-gray-500 hover:text-red-600'
+                      }`}
                     >
-                      {loadingPlan === 'free' ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : autoRenew ? t('billing.cancelPlan') : t('billing.cancelScheduled')}
+                      {loadingPlan === 'free' || loadingPlan === 'resume'
+                        ? <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                        : cancelAtPeriodEnd
+                          ? t('billing.resumePlan', { plan: paidPlanName })
+                          : autoRenew
+                            ? t('billing.cancelPlan')
+                            : t('billing.cancelScheduled')}
+                    </button>
+                  )
+                ) : p.id === 'free' ? (
+                  cancelAtPeriodEnd ? (
+                    <p className={`text-center text-xs font-semibold ${darkMode ? 'text-amber-400' : 'text-amber-700'}`}>
+                      {t('billing.cancellationScheduledLabel')}
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowDowngradeConfirm(true)}
+                      disabled={!autoRenew || loadingPlan === 'free'}
+                      className={`w-full py-2.5 rounded-xl text-xs font-semibold border transition-all ${
+                        darkMode
+                          ? 'border-[#333] hover:border-red-500/50 hover:bg-red-500/10 text-gray-400 hover:text-red-400'
+                          : 'border-gray-200 hover:border-red-300 hover:bg-red-50 text-gray-500 hover:text-red-600'
+                      }`}
+                    >
+                      {t('billing.downgradeToFreeButton')}
                     </button>
                   )
                 ) : p.id === 'enterprise' ? (
@@ -443,6 +531,86 @@ export default function Billing({ darkMode }) {
         onClose={() => setIsTopUpOpen(false)}
         darkMode={darkMode}
       />
+
+      {showDowngradeConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label={t('common.close')}
+            onClick={() => setShowDowngradeConfirm(false)}
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="downgrade-confirm-title"
+            aria-describedby="downgrade-confirm-description"
+            className={`relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border p-6 shadow-2xl ${
+              darkMode ? 'bg-[#151515] border-[#303030] text-white' : 'bg-white border-gray-200 text-gray-900'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/15 text-blue-400">
+                  <Star className="h-5 w-5" />
+                </div>
+                <h2 id="downgrade-confirm-title" className="text-lg font-bold">
+                  {t('billing.downgradeTitle')}
+                </h2>
+                <p id="downgrade-confirm-description" className={`mt-1 text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                  {t('billing.downgradeDescription', { plan: paidPlanName })}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={t('common.close')}
+                onClick={() => setShowDowngradeConfirm(false)}
+                className={`rounded-lg p-2 ${darkMode ? 'text-gray-400 hover:bg-white/10 hover:text-white' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className={`mt-5 rounded-xl border p-4 ${darkMode ? 'border-amber-500/25 bg-amber-500/10' : 'border-amber-200 bg-amber-50'}`}>
+              <p className={`text-sm font-semibold ${darkMode ? 'text-amber-300' : 'text-amber-800'}`}>
+                {t('billing.downgradeWarning', {
+                  date: planEndDate
+                    ? new Date(planEndDate).toLocaleDateString()
+                    : t('billing.currentCycleEnd'),
+                })}
+              </p>
+              <ul className={`mt-3 space-y-2 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                {downgradeBenefits.map((benefit) => (
+                  <li key={benefit} className="flex gap-2"><span className="text-amber-400">•</span><span>{benefit}</span></li>
+                ))}
+              </ul>
+            </div>
+
+            <p className={`mt-4 text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+              {t('billing.downgradeStayMessage', { plan: paidPlanName })}
+            </p>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={handleCancelSubscription}
+                disabled={loadingPlan === 'free'}
+                className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                  darkMode ? 'border-[#383838] text-gray-300 hover:bg-white/5' : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                {loadingPlan === 'free' ? t('billing.cancelling') : t('billing.confirmDowngrade')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDowngradeConfirm(false)}
+                className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-colors hover:bg-blue-500"
+              >
+                {t('billing.keepPlan', { plan: paidPlanName })}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
