@@ -25,7 +25,7 @@ function normalizePlan(value) {
 }
 
 export function PlanProvider({ children }) {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const [plan, setPlan] = useState('free');
   const [loading, setLoading] = useState(true);
   const [accessExpired, setAccessExpired] = useState(false);
@@ -50,7 +50,11 @@ export function PlanProvider({ children }) {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/api/get-plan?email=${encodeURIComponent(user.email)}`);
+      const headers = {};
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+      const res = await fetch(`${API_BASE}/api/get-plan?email=${encodeURIComponent(user.email)}`, { headers });
       const data = await res.json();
       setPlan(normalizePlan(data.plan));
       setAccessExpired(Boolean(data.access_expired));
@@ -74,12 +78,16 @@ export function PlanProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, session]);
 
   const refreshWallet = useCallback(async () => {
     if (!user?.email) return;
     try {
-      const res = await fetch(`${API_BASE}/api/wallet/balance?email=${encodeURIComponent(user.email)}`);
+      const headers = {};
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+      const res = await fetch(`${API_BASE}/api/wallet/balance?email=${encodeURIComponent(user.email)}`, { headers });
       const data = await res.json();
       if (data.balance !== undefined) {
         setWalletBalance(Number(data.balance) || 0.00);
@@ -87,7 +95,7 @@ export function PlanProvider({ children }) {
     } catch (e) {
       console.warn('Failed to refresh wallet:', e.message);
     }
-  }, [user]);
+  }, [user, session]);
 
   useEffect(() => {
     fetchPlan();

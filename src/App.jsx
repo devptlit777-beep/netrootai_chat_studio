@@ -59,7 +59,7 @@ function UpgradeRequired({ darkMode }) {
         <p className={`mt-3 text-sm leading-6 ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
           Your one-month access period has ended. Chat remains available on the Free plan, but this feature requires an active Pro plan.
         </p>
-        <button onClick={() => navigate("/pricing")} className="mt-6 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700">
+        <button onClick={() => navigate("/workspace?tab=billing")} className="mt-6 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700">
           Upgrade to Pro
         </button>
       </div>
@@ -130,9 +130,9 @@ function ProtectedLayout() {
           <Route path="/models" element={<FeatureGate darkMode={darkMode} feature="models"><ModelsPage /></FeatureGate>} />
           <Route path="/app/models" element={<FeatureGate darkMode={darkMode} feature="models"><ModelsPage /></FeatureGate>} />
 
-          {/* Pricing */}
-          <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/app/pricing" element={<PricingPage />} />
+          {/* Pricing -> Redirect to Workspace Billing for logged-in users */}
+          <Route path="/pricing" element={<Navigate to="/workspace?tab=billing" replace />} />
+          <Route path="/app/pricing" element={<Navigate to="/workspace?tab=billing" replace />} />
 
           <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
 

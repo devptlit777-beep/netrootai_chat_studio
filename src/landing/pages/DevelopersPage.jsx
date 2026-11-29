@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -61,7 +61,7 @@ export default function DevelopersPage() {
           <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-4xl font-extrabold text-white tracking-tight leading-snug">
             Drop-in OpenAI Gateway for{' '}
             <span className="text-blue-500">
-              470+ Frontier Models.
+              500+ Frontier Models.
             </span>
           </h1>
 

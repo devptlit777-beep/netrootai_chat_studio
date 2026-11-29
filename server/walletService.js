@@ -44,12 +44,8 @@ export function isModelFree(modelId) {
     'allam-2-7b',
     'qwen/qwen3.8-27b',
     'ppt-studio',
-    'fal-ai/flux/schnell',
-    'black-forest-labs/flux.1-schnell',
-    'fal-ai/f5-tts',
-    'fal-ai/whisper',
-    'fal-ai/cogvideox-5b',
-  ];
+        'black-forest-labs/flux.1-schnell',
+              ];
   return freeList.some(f => id === f || id.includes(f));
 }
 

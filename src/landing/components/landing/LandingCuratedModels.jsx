@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import {
@@ -145,25 +145,7 @@ const MEDIA_MODELS = [
     type: 'Image Generation',
     desc: 'Cutting-edge 12-billion parameter rectified flow transformer generating hyper-detailed, photorealistic visuals in 4 steps.',
   },
-  {
-    id: 'agnes/video-2.5-flash',
-    name: 'Agnes Video 2.5 Flash',
-    provider: 'Fal.ai / Agnes',
-    badge: 'Motion & Physics',
-    badgeColor: 'purple',
-    type: 'Video Generation',
-    desc: 'High-speed generative video engine producing smooth cinematic camera motion, realistic lighting, and 60 FPS output.',
-  },
-  {
-    id: 'fal-ai/f5-tts',
-    name: 'F5-TTS Voice Model',
-    provider: 'Fal.ai',
-    badge: 'Zero-Shot Voice',
-    badgeColor: 'amber',
-    type: 'Audio Synthesis',
-    desc: 'Non-autoregressive speech synthesis delivering natural pacing, emotional intonation, and zero-shot voice cloning.',
-  },
-  {
+      {
     id: 'openai/whisper-large-v3',
     name: 'Whisper Large v3',
     provider: 'OpenAI',
@@ -405,7 +387,7 @@ export default function LandingCuratedModels() {
                 to="/models"
                 className="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium shadow-md shadow-blue-500/20 flex items-center gap-2 transition-all"
               >
-                <span>Explore Full 470+ Fleet</span>
+                <span>Explore Full 500+ Fleet</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
 

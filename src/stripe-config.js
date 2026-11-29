@@ -6,7 +6,7 @@ export const STRIPE_PRODUCTS = [
     priceId: 'price_1TvdcSHUNxW15WTjEUSBMme6',
     planId: 'pro',
     name: 'NetRoot AI Pro',
-    price: 19.00,
+    price: 20.00,
     currency: 'usd',
     currencySymbol: '$',
     mode: 'subscription',

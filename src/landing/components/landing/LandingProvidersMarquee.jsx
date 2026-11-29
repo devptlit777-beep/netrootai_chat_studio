@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Sparkles, Layers, Cpu, ArrowUpRight } from 'lucide-react';
 
 const APP_URL = '';
@@ -125,8 +125,7 @@ const TRACK_ONE_PROVIDERS = [
 ];
 
 const TRACK_TWO_PROVIDERS = [
-  { id: 'fal', name: 'Fal.ai', badge: 'Lightning Media', color: '#c084fc', glow: 'rgba(192,132,252,0.3)' },
-  { id: 'blackforest', name: 'Black Forest Labs', badge: 'Photorealism Engine', color: '#22d3ee', glow: 'rgba(34,211,238,0.3)' },
+    { id: 'blackforest', name: 'Black Forest Labs', badge: 'Photorealism Engine', color: '#22d3ee', glow: 'rgba(34,211,238,0.3)' },
   { id: 'qwen', name: 'Alibaba Qwen', badge: 'Qwen 27B Vision', color: '#6366f1', glow: 'rgba(99,102,241,0.3)' },
   { id: 'nvidia', name: 'NVIDIA', badge: 'Nemotron 70B', color: '#76b900', glow: 'rgba(118,185,0,0.3)' },
   { id: 'cohere', name: 'Cohere', badge: 'Command R+', color: '#ff7759', glow: 'rgba(255,119,89,0.3)' },
@@ -152,7 +151,7 @@ export default function LandingProvidersMarquee() {
           <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
           <span className="tracking-wider uppercase text-blue-300">Unified Model Ecosystem</span>
           <span className="text-slate-500">•</span>
-          <span className="text-slate-400">470+ Models Across 15+ Frontier Labs</span>
+          <span className="text-slate-400">500+ Models Across 15+ Frontier Labs</span>
         </div>
         <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto font-normal">
           Direct native access to proprietary flagship intelligence, open-weight titans, and next-gen generative media engines.

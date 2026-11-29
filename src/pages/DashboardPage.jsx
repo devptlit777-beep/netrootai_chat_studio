@@ -1,4 +1,4 @@
-// import React, { useState, useEffect, useRef } from 'react';
+// import React, { useState, useEffect, useRef, useMemo } from 'react';
 // import { useParams, useNavigate } from "react-router-dom";
 // import { Navigate } from 'react-router-dom';
 // import {
@@ -1089,7 +1089,7 @@
 //     </div>
 //   );
 // }
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -1127,6 +1127,7 @@ import {
   ThumbsDown,
   Sparkles,
   CreditCard,
+  Eye,
 } from 'lucide-react';
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -1259,19 +1260,122 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
   const [input, setInput] = useState('');
   const [model, setModel] = useState('openai/gpt-oss-20b');
   const [showModelMenu, setShowModelMenu] = useState(false);
+  const [modelMenuLayout, setModelMenuLayout] = useState({ openUpwards: true, maxHeight: 384 });
+  const modelMenuBtnRef = useRef(null);
   const [dynamicModels, setDynamicModels] = useState([]);
   const [modelSearch, setModelSearch] = useState('');
+  const [modelFilter, setModelFilter] = useState('all');
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
   const [searchParams] = useSearchParams();
   const [planLimits, setPlanLimits] = useState(DEFAULT_PLAN_LIMITS);
   const visibleModels = getVisibleModels(plan, planLimits);
   const activeModelsList = dynamicModels.length > 0 ? dynamicModels : visibleModels;
   const activeModelIds = new Set(activeModelsList.map(m => m.id));
+
+  const currentModelObj = useMemo(() => {
+    return activeModelsList.find(m => m.id === model) || { id: model, label: model, name: model };
+  }, [model, activeModelsList]);
+
+  const isCurrentModelVision = useMemo(() => {
+    if (!model) return false;
+    const lower = model.toLowerCase();
+    if (lower.includes('vision') || lower.includes('-vl') || lower.includes('gemini') || lower.includes('gpt-4o') || lower.includes('claude-3') || lower.includes('qwen3.8-27b') || lower.includes('qwen3.6-27b')) {
+      return true;
+    }
+    const found = activeModelsList.find(m => m.id === model);
+    if (found) {
+      if (found.input_modalities?.includes('image') || found.modalities?.includes('image')) return true;
+      if (found.tag && (found.tag.includes('Vision') || found.tag.includes('👁️') || found.tag.includes('🖼️'))) return true;
+    }
+    return false;
+  }, [model, activeModelsList]);
+
   const [showThreadPanel, setShowThreadPanel] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [sending, setSending] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState([]);
+  const [previewImage, setPreviewImage] = useState(null);
+  const [previewDoc, setPreviewDoc] = useState(null);
+
+  async function openDocumentPreview(file) {
+    if (!file) return;
+    const isPdf = (file.name || '').toLowerCase().endsWith('.pdf') || file.file_type?.includes('pdf');
+    setPreviewDoc({
+      file,
+      isPdf,
+      activeTab: isPdf && file.url ? 'pdf' : 'text',
+      loading: true,
+      content: '',
+      meta: null,
+      error: '',
+    });
+
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/rag/preview?fileName=${encodeURIComponent(file.name || '')}&thread_id=${encodeURIComponent(activeThread?.id || '')}&url=${encodeURIComponent(file.url || '')}`
+      );
+      const data = await res.json().catch(() => ({}));
+      if (data?.found) {
+        setPreviewDoc(prev => prev ? {
+          ...prev,
+          loading: false,
+          content: data.content || '',
+          meta: data.document || null,
+        } : null);
+      } else {
+        setPreviewDoc(prev => prev ? {
+          ...prev,
+          loading: false,
+          error: file.url
+            ? 'Extracted text is not cached locally, but you can open or download the original file.'
+            : 'Document preview content is not available for this file.',
+        } : null);
+      }
+    } catch (err) {
+      setPreviewDoc(prev => prev ? {
+        ...prev,
+        loading: false,
+        error: 'Failed to load document preview.',
+      } : null);
+    }
+  }
+
+  const isImageAttachment = (att) => {
+    if (!att) return false;
+    if (att.file_type?.startsWith('image/') || String(att.url || '').startsWith('data:image/')) return true;
+    return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(att.name || '');
+  };
+
+  const formatFileSize = (bytes) => {
+    const n = Number(bytes);
+    if (!n || isNaN(n)) return '';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const hasAttachedImages = useMemo(() => {
+    return attachedFiles.some(isImageAttachment);
+  }, [attachedFiles]);
+
+  function updateModelMenuPosition() {
+    if (!modelMenuBtnRef.current) return;
+    const rect = modelMenuBtnRef.current.getBoundingClientRect();
+    const spaceAbove = rect.top - 16;
+    const spaceBelow = window.innerHeight - rect.bottom - 16;
+    const openUpwards = spaceAbove >= spaceBelow || spaceAbove >= 384;
+    const availableSpace = openUpwards ? spaceAbove : spaceBelow;
+    const maxHeight = Math.max(160, Math.min(384, Math.floor(availableSpace)));
+    setModelMenuLayout({ openUpwards, maxHeight });
+  }
+
+  useEffect(() => {
+    if (!showModelMenu) return;
+    updateModelMenuPosition();
+    window.addEventListener('resize', updateModelMenuPosition);
+    return () => window.removeEventListener('resize', updateModelMenuPosition);
+  }, [showModelMenu]);
   const [uploadingAttach, setUploadingAttach] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState('');
@@ -1283,6 +1387,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
   const [feedbackMap, setFeedbackMap] = useState({});
   const [editingMsgId, setEditingMsgId] = useState(null);
   const [editingContent, setEditingContent] = useState('');
+  const [showStickyPrompt, setShowStickyPrompt] = useState(false);
   const { threadId } = useParams();
   const navigate = useNavigate();
   const messagesEndRef = useRef(null);
@@ -1385,12 +1490,15 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
             .filter(m => (
               m.is_visible !== false &&
               !m.id?.includes(':batch') &&
-              !m.id?.startsWith('fal-ai/') &&
-              !m.id?.toLowerCase().startsWith('thinkingmachines/') &&
+                            !m.id?.toLowerCase().startsWith('thinkingmachines/') &&
               !m.id?.toLowerCase().includes('inkling') &&
               m.media_category !== 'video' &&
               m.media_category !== 'audio' &&
               m.media_category !== 'image' &&
+              m.media_category !== 'embedding' &&
+              !(Array.isArray(m.modalities) && m.modalities.includes('embeddings')) &&
+              !m.id?.toLowerCase().includes('embed') &&
+              !m.id?.toLowerCase().includes('rerank') &&
               (m.context_length > 0 || (Array.isArray(m.modalities) && m.modalities.includes('text')))
             ))
             .map(m => ({
@@ -1510,7 +1618,8 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
 
   useEffect(() => {
     if (!threadId) return;
-    if (creatingThreadRef.current) {
+    // If we are currently sending/streaming in this thread, do NOT wipe local messages with async database fetch
+    if (sendingRef.current || creatingThreadRef.current) {
       creatingThreadRef.current = false;
       return;
     }
@@ -1521,16 +1630,44 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
     const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
     isUserScrolledUpRef.current = distanceFromBottom > 160;
+
+    if (lastUserMsgRef.current) {
+      const userTop = lastUserMsgRef.current.offsetTop;
+      setShowStickyPrompt(scrollTop > userTop + 50);
+    } else {
+      setShowStickyPrompt(false);
+    }
   };
 
   useEffect(() => {
     if (justSentRef.current) {
       justSentRef.current = false;
       setTimeout(() => {
-        if (lastUserMsgRef.current) {
-          lastUserMsgRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (chatScrollContainerRef.current) {
+          const container = chatScrollContainerRef.current;
+
+          // જો ચેટનો પહેલો જ મેસેજ હોય, તો હંમેશા સૌથી ઉપર (0) રાખો
+          if (messages.length <= 2) {
+            container.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+
+          // જો વધારે મેસેજ હોય, તો getBoundingClientRect() થી ચોક્કસ પોઝિશન મેળવો
+          if (lastUserMsgRef.current) {
+            const userElem = lastUserMsgRef.current;
+            const containerRect = container.getBoundingClientRect();
+            const elemRect = userElem.getBoundingClientRect();
+
+            const targetScrollTop = container.scrollTop + (elemRect.top - containerRect.top) - 32;
+            container.scrollTo({ top: Math.max(0, targetScrollTop), behavior: 'smooth' });
+          }
         }
       }, 50);
+      return;
+    }
+
+    // While AI is generating a response, keep the viewport stable on the question
+    if (sendingRef.current) {
       return;
     }
 
@@ -1628,6 +1765,9 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
   }, [threadId, threads]);
 
   async function loadMessages(threadId) {
+    // Never wipe out messages if currently active streaming in this thread
+    if (sendingRef.current) return;
+
     const { data } = await supabase
       .from('messages')
       .select('*')
@@ -1635,7 +1775,10 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
       .order('created_at', { ascending: true });
 
     if (data) {
+      // Guard against race condition: don't overwrite if sending started during fetch
+      if (sendingRef.current) return;
       setMessages(data);
+      setShowStickyPrompt(false);
 
       // Auto-rename older threads if title is generic (e.g. Hello, Hi, Hy, etc.)
       const currentThread = threads.find(t => t.id === threadId) || activeThread;
@@ -1717,26 +1860,44 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
       }
 
       const path = `${user.id}/${crypto.randomUUID()}-${file.name}`;
-      const { error: uploadError } = await supabase.storage
-        .from('attachments')
-        .upload(path, file, { cacheControl: '3600', upsert: false });
-      if (uploadError) continue;
+      let attachedRecord = null;
+      try {
+        const { error: uploadError } = await supabase.storage
+          .from('attachments')
+          .upload(path, file, { cacheControl: '3600', upsert: false });
 
-      const { data: urlData } = supabase.storage.from('attachments').getPublicUrl(path);
-      const { data: inserted } = await supabase
-        .from('attachments')
-        .insert({
+        if (!uploadError) {
+          const { data: urlData } = supabase.storage.from('attachments').getPublicUrl(path);
+          const { data: inserted } = await supabase
+            .from('attachments')
+            .insert({
+              name: file.name,
+              file_type: file.type || 'application/octet-stream',
+              size_bytes: file.size,
+              storage_path: path,
+              url: urlData.publicUrl,
+            })
+            .select()
+            .single();
+          if (inserted) attachedRecord = inserted;
+        }
+      } catch (storageErr) {
+        console.warn('Supabase attachment upload fallback:', storageErr);
+      }
+
+      if (!attachedRecord) {
+        attachedRecord = {
+          id: crypto.randomUUID(),
           name: file.name,
           file_type: file.type || 'application/octet-stream',
           size_bytes: file.size,
-          storage_path: path,
-          url: urlData.publicUrl,
-        })
-        .select()
-        .single();
+          url: '',
+        };
+      }
 
-      if (inserted) {
-        setAttachedFiles(prev => [...prev, inserted]);
+      setAttachedFiles(prev => [...prev, attachedRecord]);
+
+      if (true) {
 
         // Auto-vectorize documents (PDF, DOCX, PPTX, TXT, CSV, MD) into RAG engine
         const isDoc = /\.(pdf|docx?|pptx?|txt|csv|md|json)$/i.test(file.name);
@@ -1868,6 +2029,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
               }
             }
           }
+          if (refreshWallet) refreshWallet();
         } catch (streamErr) {
           if (streamErr.name === 'AbortError') {
             console.log('Stream aborted by user');
@@ -1925,6 +2087,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
         if (data.pptDeck || data.pptLocked) {
           refreshPlan?.();
         }
+        if (refreshWallet) refreshWallet();
         setMessages(prev => prev.map(m => m.id === aiMsgId ? { ...m, content: aiContent } : m));
       }
 
@@ -2023,18 +2186,16 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
         navigate(`/dashboard/${thread.id}`, { replace: true });
       }
 
-      const imageAttachments = attachedFiles.filter(a => a.file_type?.startsWith('image/'));
-      const nonImageAttachments = attachedFiles.filter(a => !a.file_type?.startsWith('image/'));
-
-      let fullContent = content;
-      if (nonImageAttachments.length > 0) {
-        fullContent += `\n\n[Attached: ${nonImageAttachments.map(a => a.name).join(', ')}]`;
-      }
+      const imageAttachments = attachedFiles.filter(isImageAttachment);
+      const nonImageAttachments = attachedFiles.filter(a => !isImageAttachment(a));
 
       const imagePrefix = imageAttachments.length > 0
         ? `__IMAGES__${JSON.stringify(imageAttachments.map(a => ({ url: a.url, name: a.name })))}__IMAGES__`
         : '';
-      const storedContent = imagePrefix + fullContent;
+      const filePrefix = nonImageAttachments.length > 0
+        ? `__FILES__${JSON.stringify(nonImageAttachments.map(a => ({ name: a.name, file_type: a.file_type, size_bytes: a.size_bytes, url: a.url })))}__FILES__`
+        : '';
+      const storedContent = imagePrefix + filePrefix + content;
 
       const userMsg = {
         id: crypto.randomUUID(),
@@ -2075,7 +2236,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
       await executeAiStream({
         prompt: content,
         thread,
-        history: [...messages.slice(-4), userMsg],
+        history: [...messages.slice(-10), userMsg],
         attachments: attachmentsSnapshot,
         aiMsgId,
         isRegeneration: false,
@@ -2159,7 +2320,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
     await executeAiStream({
       prompt: trimmedNew,
       thread,
-      history: [...historyBefore.slice(-3), updatedUserMsg],
+      history: [...historyBefore.slice(-10), updatedUserMsg],
       aiMsgId,
       isRegeneration: false,
     });
@@ -2275,7 +2436,30 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
   const formatMathInText = (rawText) => {
     if (!rawText) return '';
     let text = rawText;
-    // Normalize \[ ... \] to display math block with clean line breaks
+
+    // 1. Clean LLM Markdown quirks (non-breaking spaces, missing space after ###, unindented sub-bullets)
+    text = text.replace(/\u00A0/g, ' ');
+    // Ensure headings like "###Title" or "  ###Title" have a single space after hashes and no leading indent
+    text = text.replace(/^[ \t]{0,3}(#{1,6})[ \t]*([^\s#\n])/gm, '$1 $2');
+    // Ensure a blank line before markdown headings when preceded by non-empty text
+    text = text.replace(/([^\n])\n(#{1,6} [^\n]+)/g, '$1\n\n$2');
+
+    // Fix nested "- " / "* " lines immediately after a "1. " numbered heading so they render as real bullets
+    const lines = text.split('\n');
+    let inOrderedItem = false;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (/^\d+\.\s+/.test(line.trim())) {
+        inOrderedItem = true;
+      } else if (line.trim() === '' || /^#{1,6}\s+/.test(line.trim())) {
+        inOrderedItem = false;
+      } else if (inOrderedItem && /^[-*]\s+/.test(line)) {
+        lines[i] = `   ${line}`;
+      }
+    }
+    text = lines.join('\n');
+
+    // 2. Normalize \[ ... \] to display math block with clean line breaks
     text = text.replace(/\\\[([\s\S]*?)\\\]/g, (_, eq) => `\n\n$$\n${eq.trim()}\n$$\n\n`);
     // Normalize \( ... \) to inline math
     text = text.replace(/\\\(([\s\S]*?)\\\)/g, (_, eq) => `$${eq.trim()}$`);
@@ -2341,7 +2525,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
     }));
 
     const thread = activeThread || { id: threadId };
-    const history = messages.slice(0, userMsgIdx + 1).slice(-4);
+    const history = messages.slice(0, userMsgIdx + 1).slice(-10);
 
     await executeAiStream({
       prompt: promptText.trim(),
@@ -2355,14 +2539,33 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
 
   function parseMessageContent(content) {
     let images = [];
+    let files = [];
     let pptDeck = null;
     let mapData = null;
     let text = content || '';
 
-    const imgMatch = text.match(/^__IMAGES__(.*?)__IMAGES__([\s\S]*)$/);
+    const imgMatch = text.match(/__IMAGES__([\s\S]*?)__IMAGES__/);
     if (imgMatch) {
       try { images = JSON.parse(imgMatch[1]); } catch { }
-      text = imgMatch[2];
+      text = text.replace(/__IMAGES__[\s\S]*?__IMAGES__/, '');
+    }
+
+    const fileMatch = text.match(/__FILES__([\s\S]*?)__FILES__/);
+    if (fileMatch) {
+      try { files = JSON.parse(fileMatch[1]); } catch { }
+      text = text.replace(/__FILES__[\s\S]*?__FILES__/, '');
+    }
+
+    // Backward compatibility: convert legacy "[Attached: file1.pdf, ...]" text into structured file cards
+    const legacyAttachMatch = text.match(/\n*\[Attached:\s*([^\]]+)\]\s*$/);
+    if (legacyAttachMatch) {
+      const names = legacyAttachMatch[1].split(',').map(s => s.trim()).filter(Boolean);
+      for (const name of names) {
+        if (!files.some(f => f.name === name)) {
+          files.push({ name, file_type: '', size_bytes: 0, url: '' });
+        }
+      }
+      text = text.replace(/\n*\[Attached:\s*([^\]]+)\]\s*$/, '');
     }
 
     const pptMatch = text.match(/__PPT_DECK__([\s\S]*?)__PPT_DECK__/);
@@ -2415,7 +2618,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
       text = text.replace(/__MAP__[\s\S]*?__MAP__/, '').trim();
     }
 
-    return { images, pptDeck, pptUpgradeNotice, citations, mapData, text };
+    return { images, files, pptDeck, pptUpgradeNotice, citations, mapData, text: text.trimStart() };
   }
 
   const lastUserMsgIndex = messages.map(m => m.role).lastIndexOf('user');
@@ -2430,42 +2633,6 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          {showSearch ? (
-            <div className={`flex items-center gap-2 border rounded-lg px-3 py-1.5 ${darkMode ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-gray-50 border-gray-300'}`}>
-              <Search className={`w-3.5 h-3.5 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`} />
-              <input
-                autoFocus
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder={t('dashboard.searchThreads')}
-                className={`bg-transparent text-sm outline-none w-40 ${darkMode ? 'text-white placeholder-gray-500' : 'text-gray-900 placeholder-gray-400'}`}
-              />
-              <button onClick={() => { setShowSearch(false); setSearchQuery(''); }}>
-                <X className={`w-3.5 h-3.5 ${darkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-700'}`} />
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => { setShowSearch(true); setShowThreadPanel(true); }}
-              aria-label="Search threads"
-              className={`flex items-center gap-2 border rounded-lg px-2.5 py-1.5 text-sm transition-all sm:px-3 ${darkMode ? 'bg-[#1a1a1a] border-[#2a2a2a] hover:border-[#3a3a3a] text-gray-400 hover:text-gray-200' : 'bg-white border-gray-300 hover:border-gray-400 text-gray-500 hover:text-gray-700'}`}
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Search Thread</span>
-            </button>
-          )}
-
-          <button
-            onClick={newThread}
-            aria-label="New thread"
-            className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-sm font-medium text-black transition-colors hover:bg-gray-100 sm:px-3"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">New Thread</span>
-          </button>
-
-
           {activeThread && (
             <div className="relative">
               <button
@@ -2563,10 +2730,30 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
 
         <main className={`flex min-w-0 flex-1 flex-col ${activeThread ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           {activeThread ? (
-            <div ref={chatScrollContainerRef} onScroll={handleChatScroll} className={`flex-1 overflow-y-auto ${darkMode ? 'bg-[#0b0f17]/40' : 'bg-gray-50/60'}`}>
-              <div className="max-w-3xl lg:max-w-4xl mx-auto w-full px-4 sm:px-6 pt-6 pb-24 space-y-7 min-h-full flex flex-col justify-start">
+            <div ref={chatScrollContainerRef} onScroll={handleChatScroll} className={`relative flex-1 overflow-y-auto ${darkMode ? 'bg-[#0b0f17]/40' : 'bg-gray-50/60'}`}>
+              {showStickyPrompt && messages[lastUserMsgIndex] && (
+                <div className="sticky top-3 z-30 flex justify-center px-4 pointer-events-none">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      lastUserMsgRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className={`pointer-events-auto max-w-lg truncate rounded-full px-4 py-1.5 text-xs font-medium shadow-lg backdrop-blur-md transition-all duration-200 border flex items-center gap-2 cursor-pointer ${
+                      darkMode
+                        ? 'bg-[#18181b]/95 border-[#3f3f46] text-gray-200 hover:border-blue-500 hover:text-white'
+                        : 'bg-white/95 border-gray-200 text-gray-800 hover:border-blue-400'
+                    }`}
+                    title="Click to scroll to question"
+                  >
+                    <span className="text-blue-500 font-bold shrink-0">Prompt:</span>
+                    <span className="truncate">{parseMessageContent(messages[lastUserMsgIndex].content).text}</span>
+                    <span className="text-[10px] text-gray-400 shrink-0 ml-1">↑ View Question</span>
+                  </button>
+                </div>
+              )}
+              <div className="max-w-3xl lg:max-w-4xl mx-auto w-full px-4 sm:px-6 pt-10 pb-36 space-y-7">
                 {messages.map((msg, msgIndex) => {
-                  const { images, pptDeck, pptUpgradeNotice, citations, mapData, text } = parseMessageContent(msg.content);
+                  const { images, files, pptDeck, pptUpgradeNotice, citations, mapData, text } = parseMessageContent(msg.content);
                   const formattedText = formatMathInText(text);
                   const isLatestUserMsg = msg.role === 'user' && msgIndex === lastUserMsgIndex;
 
@@ -2574,22 +2761,76 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
                     <div
                       key={msg.id}
                       ref={isLatestUserMsg ? lastUserMsgRef : undefined}
-                      className="w-full scroll-mt-6"
+                      className="w-full scroll-mt-10 first:pt-2"
                     >
                       {msg.role === 'user' ? (
                         <div className="flex justify-end items-start gap-3 group">
                           <div className="flex flex-col items-end gap-1.5 max-w-[85%] sm:max-w-[76%]">
-                            {/* Attached images */}
+                            {/* Attached images with click-to-zoom lightbox */}
                             {images.length > 0 && (
                               <div className="flex flex-wrap gap-2 justify-end mb-1">
                                 {images.map((img, i) => (
-                                  <img
+                                  <button
                                     key={i}
-                                    src={img.url}
-                                    alt={img.name}
-                                    className="rounded-2xl max-w-[260px] max-h-[260px] object-cover shadow-md border border-white/10"
-                                  />
+                                    type="button"
+                                    onClick={() => setPreviewImage(img)}
+                                    title="Click to preview image"
+                                    className="group/img relative rounded-2xl overflow-hidden shadow-md border border-white/10 cursor-zoom-in focus:outline-none"
+                                  >
+                                    <img
+                                      src={img.url}
+                                      alt={img.name || 'Attached image'}
+                                      className="max-w-[260px] max-h-[260px] object-cover transition-transform duration-200 group-hover/img:scale-[1.02]"
+                                    />
+                                    <div className="absolute inset-0 bg-black/0 group-hover/img:bg-black/25 transition-colors flex items-end justify-start p-2 opacity-0 group-hover/img:opacity-100">
+                                      <span className="text-[10px] font-medium text-white bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-md truncate max-w-[220px]">
+                                        {img.name || 'Preview'}
+                                      </span>
+                                    </div>
+                                  </button>
                                 ))}
+                              </div>
+                            )}
+
+                            {/* Attached Documents / Files Preview Cards */}
+                            {files.length > 0 && (
+                              <div className="flex flex-wrap gap-2 justify-end mb-1">
+                                {files.map((file, i) => {
+                                  const ext = (file.name?.split('.').pop() || '').toUpperCase();
+                                  const isPdf = ext === 'PDF' || file.file_type?.includes('pdf');
+                                  const isWord = ext === 'DOC' || ext === 'DOCX' || file.file_type?.includes('word');
+                                  const isSheet = ext === 'CSV' || ext === 'XLS' || ext === 'XLSX' || file.file_type?.includes('sheet') || file.file_type?.includes('csv');
+                                  const badgeBg = isPdf
+                                    ? 'bg-red-500/15 text-red-400 border-red-500/30'
+                                    : isWord
+                                      ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+                                      : isSheet
+                                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                                        : 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+                                  const sizeStr = formatFileSize(file.size_bytes);
+                                  const metaLabel = [ext || 'FILE', sizeStr].filter(Boolean).join(' • ');
+
+                                  return (
+                                    <button
+                                      key={i}
+                                      type="button"
+                                      onClick={() => openDocumentPreview(file)}
+                                      title={`Preview ${file.name}`}
+                                      className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all max-w-[260px] cursor-pointer hover:border-blue-500/50 ${
+                                        darkMode ? 'bg-[#1a1a1e] border-[#2e2e35] text-gray-100 hover:bg-[#222228]' : 'bg-white border-gray-200 text-gray-800 shadow-sm hover:bg-gray-50'
+                                      }`}
+                                    >
+                                      <div className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${badgeBg}`}>
+                                        <FileText className="w-4 h-4" />
+                                      </div>
+                                      <div className="min-w-0 flex-1">
+                                        <div className="text-xs font-semibold truncate">{file.name}</div>
+                                        <div className="text-[10px] text-gray-400 font-medium mt-0.5">{metaLabel}</div>
+                                      </div>
+                                      <Eye className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                                    </button>
+                                  );
+                                })}
                               </div>
                             )}
 
@@ -2888,7 +3129,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
                                         className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-400 hover:to-indigo-500 text-white shadow-md shadow-amber-500/25 transition cursor-pointer"
                                       >
                                         <Zap className="w-3.5 h-3.5 text-amber-200 fill-current" />
-                                        <span>Upgrade to Pro — $19/mo</span>
+                                        <span>Upgrade to Pro — $20/mo</span>
                                       </button>
                                       <button
                                         type="button"
@@ -3096,6 +3337,25 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
                   />
                 )}
 
+                {!isModelBlocked && hasAttachedImages && !isCurrentModelVision && (
+                  <div className="mx-5 mb-2.5 px-3.5 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-between text-xs text-blue-300 animate-in fade-in slide-in-from-bottom-1">
+                    <div className="flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-blue-400 shrink-0" />
+                      <span>
+                        <strong className="text-white">{currentModelObj.label || currentModelObj.name || model}</strong> is text-only. Switch to <strong className="text-white">Qwen Vision</strong> for image analysis?
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setModel('qwen/qwen3.8-27b')}
+                      className="ml-3 px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-[11px] shrink-0 transition-all shadow-sm flex items-center gap-1.5"
+                    >
+                      <span>Switch to Vision</span>
+                      <span className="text-xs">👁️</span>
+                    </button>
+                  </div>
+                )}
+
                 {!isModelBlocked && attachedFiles.length > 0 && (
                   <div className="flex flex-wrap gap-2 px-5 pb-2 pt-1">
                     {attachedFiles.map(att => (
@@ -3180,7 +3440,11 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
 
                       <div className="relative">
                         <button
-                          onClick={() => setShowModelMenu(v => !v)}
+                          ref={modelMenuBtnRef}
+                          onClick={() => {
+                            if (!showModelMenu) updateModelMenuPosition();
+                            setShowModelMenu(v => !v);
+                          }}
                           className={`flex items-center gap-1.5 transition-colors text-sm border rounded-lg px-3 py-1.5 ${darkMode ? 'text-gray-400 hover:text-gray-200 border-[#2a2a2a] hover:border-[#3a3a3a]' : 'text-gray-500 hover:text-gray-700 border-gray-300 hover:border-gray-400'}`}
                         >
                           <Cpu className="w-3.5 h-3.5" />
@@ -3193,8 +3457,11 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
                         {showModelMenu && (
                           <>
                             <div className="fixed inset-0 z-40" onClick={() => { setShowModelMenu(false); setModelSearch(''); }} />
-                            <div className={`absolute bottom-full mb-2 left-0 border rounded-xl py-2 w-72 sm:w-80 shadow-2xl z-50 flex flex-col max-h-96 ${darkMode ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
-                              <div className="px-3 pb-2 pt-1 border-b border-inherit">
+                            <div
+                              style={{ maxHeight: `${modelMenuLayout.maxHeight}px` }}
+                              className={`absolute ${modelMenuLayout.openUpwards ? 'bottom-full mb-2' : 'top-full mt-2'} left-0 border rounded-xl py-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] shadow-2xl z-50 flex flex-col ${darkMode ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}
+                            >
+                              <div className="px-3 pb-2 pt-1 border-b border-inherit space-y-2">
                                 <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs ${darkMode ? 'bg-[#141414] border-[#2a2a2a] text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}>
                                   <Search className="w-3.5 h-3.5 opacity-50 shrink-0" />
                                   <input
@@ -3211,28 +3478,101 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
                                     </button>
                                   )}
                                 </div>
+
+                                {/* Quick Category Filter Pills */}
+                                <div className="flex flex-wrap gap-1">
+                                  {[
+                                    { id: 'all', label: 'All' },
+                                    { id: 'free', label: '🆓 Free' },
+                                    { id: 'vision', label: '👁️ Vision' },
+                                    { id: 'coding', label: '💻 Coding' },
+                                    { id: 'fast', label: '⚡ Fast' },
+                                    { id: 'reasoning', label: '🧠 Reasoning' },
+                                  ].map(cat => {
+                                    const active = modelFilter === cat.id;
+                                    return (
+                                      <button
+                                        key={cat.id}
+                                        type="button"
+                                        onClick={() => setModelFilter(cat.id)}
+                                        className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors border ${
+                                          active
+                                            ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
+                                            : darkMode
+                                              ? 'bg-[#141414] text-gray-400 border-[#2a2a2a] hover:text-white hover:border-[#3a3a3a]'
+                                              : 'bg-gray-50 text-gray-600 border-gray-200 hover:text-gray-900 hover:bg-gray-100'
+                                        }`}
+                                      >
+                                        {cat.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
                               </div>
 
                               <div className="overflow-y-auto flex-1 divide-y divide-transparent py-1">
-                                {activeModelsList
-                                  .filter(m => {
+                                {(() => {
+                                  const filteredModels = activeModelsList.filter(m => {
+                                    const idLower = (m.id || '').toLowerCase();
+                                    const labelLower = (m.label || '').toLowerCase();
+                                    const tagLower = (m.tag || '').toLowerCase();
+
+                                    if (modelFilter === 'free' && !m.is_free && !idLower.includes(':free')) return false;
+                                    if (modelFilter === 'vision') {
+                                      const hasVis = m.input_modalities?.includes('image') || m.modalities?.includes('image') || idLower.includes('vision') || idLower.includes('-vl') || idLower.includes('gemini') || idLower.includes('gpt-4o') || idLower.includes('claude-3') || idLower.includes('qwen3.8-27b') || tagLower.includes('vision');
+                                      if (!hasVis) return false;
+                                    }
+                                    if (modelFilter === 'coding') {
+                                      const hasCode = idLower.includes('code') || idLower.includes('deepseek') || idLower.includes('claude') || idLower.includes('oss-120b') || idLower.includes('qwen') || idLower.includes('gpt-4') || labelLower.includes('code');
+                                      if (!hasCode) return false;
+                                    }
+                                    if (modelFilter === 'fast') {
+                                      const isFast = idLower.includes('flash') || idLower.includes('mini') || idLower.includes('20b') || idLower.includes('7b') || idLower.includes('8b') || idLower.includes('haiku') || tagLower.includes('fast');
+                                      if (!isFast) return false;
+                                    }
+                                    if (modelFilter === 'reasoning') {
+                                      const isReas = idLower.includes('o1') || idLower.includes('o3') || idLower.includes('r1') || idLower.includes('reason') || idLower.includes('think') || idLower.includes('oss-120b');
+                                      if (!isReas) return false;
+                                    }
+
                                     if (!modelSearch.trim()) return true;
                                     const q = modelSearch.toLowerCase();
                                     return (
-                                      (m.label && m.label.toLowerCase().includes(q)) ||
-                                      (m.id && m.id.toLowerCase().includes(q)) ||
+                                      labelLower.includes(q) ||
+                                      idLower.includes(q) ||
                                       (m.provider && m.provider.toLowerCase().includes(q))
                                     );
-                                  })
-                                  .map((m, idx) => (
+                                  });
+
+                                  if (filteredModels.length === 0) {
+                                    return (
+                                      <div className="px-4 py-6 text-center text-xs text-gray-500">
+                                        <p>No matching models found.</p>
+                                        <button
+                                          type="button"
+                                          onClick={() => { setModelFilter('all'); setModelSearch(''); }}
+                                          className="mt-2 text-blue-400 hover:underline font-medium"
+                                        >
+                                          Reset filters
+                                        </button>
+                                      </div>
+                                    );
+                                  }
+
+                                  return filteredModels.map((m, idx) => (
                                     <React.Fragment key={m.id}>
-                                      {!modelSearch.trim() && idx === 5 && (
+                                      {!modelSearch.trim() && modelFilter === 'all' && idx === 5 && (
                                         <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 border-t border-inherit mt-1">
                                           More Models
                                         </div>
                                       )}
                                       <button
                                         onClick={() => {
+                                          if (!isPro && !m.is_free) {
+                                            setShowModelMenu(false);
+                                            navigate('/pricing');
+                                            return;
+                                          }
                                           setModel(m.id);
                                           setShowModelMenu(false);
                                           setModelSearch('');
@@ -3245,7 +3585,14 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
                                         <div className="flex items-center gap-2 min-w-0">
                                           <Cpu className={`w-3.5 h-3.5 shrink-0 ${model === m.id ? 'text-blue-400' : darkMode ? 'text-gray-600' : 'text-gray-400'}`} />
                                           <div className="truncate">
-                                            <p className="text-xs font-medium truncate">{m.label}</p>
+                                            <div className="flex items-center gap-1.5">
+                                              <p className="text-xs font-medium truncate">{m.label}</p>
+                                              {!isPro && !m.is_free && (
+                                                <span className="flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
+                                                  <Lock className="w-2.5 h-2.5" /> PRO
+                                                </span>
+                                              )}
+                                            </div>
                                             {m.provider && (
                                               <p className="text-[10px] text-gray-500 truncate">{m.provider}</p>
                                             )}
@@ -3262,7 +3609,8 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
                                         )}
                                       </button>
                                     </React.Fragment>
-                                  ))}
+                                  ));
+                                })()}
                               </div>
                             </div>
                           </>
@@ -3361,6 +3709,159 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
         }}
         darkMode={darkMode}
       />
+
+      {/* Full-Screen Image Preview Lightbox Modal */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div
+            className="w-full max-w-4xl flex items-center justify-between mb-3 px-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="text-sm font-medium text-gray-200 truncate max-w-md">
+              {previewImage.name || 'Image Preview'}
+            </span>
+            <div className="flex items-center gap-2">
+              <a
+                href={previewImage.url}
+                download={previewImage.name || 'image.png'}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setPreviewImage(null)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+                aria-label="Close preview"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+          <img
+            src={previewImage.url}
+            alt={previewImage.name || 'Preview'}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[82vh] rounded-2xl object-contain shadow-2xl border border-white/10"
+          />
+        </div>
+      )}
+
+      {/* In-App Document Preview Modal (PDF / DOCX / TXT / CSV) */}
+      {previewDoc && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setPreviewDoc(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-4xl h-[84vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${
+              darkMode ? 'bg-[#141416] border-[#2a2a30] text-gray-100' : 'bg-white border-gray-200 text-gray-900'
+            }`}
+          >
+            {/* Header */}
+            <div className={`px-5 py-3.5 border-b flex items-center justify-between gap-3 shrink-0 ${darkMode ? 'border-[#25252b] bg-[#18181b]' : 'border-gray-200 bg-gray-50'}`}>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold truncate">{previewDoc.file?.name || 'Document Preview'}</h3>
+                  <p className="text-[11px] text-gray-400">
+                    {previewDoc.meta?.fileSize ? formatFileSize(previewDoc.meta.fileSize) : formatFileSize(previewDoc.file?.size_bytes)}
+                    {previewDoc.meta?.totalChunks ? ` • ${previewDoc.meta.totalChunks} sections indexed` : ''}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {previewDoc.isPdf && previewDoc.file?.url && (
+                  <div className={`flex rounded-lg p-0.5 border text-xs ${darkMode ? 'bg-[#111] border-[#2a2a30]' : 'bg-gray-100 border-gray-200'}`}>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDoc(p => ({ ...p, activeTab: 'pdf' }))}
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                        previewDoc.activeTab === 'pdf'
+                          ? 'bg-blue-600 text-white'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      PDF View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDoc(p => ({ ...p, activeTab: 'text' }))}
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                        previewDoc.activeTab === 'text'
+                          ? 'bg-blue-600 text-white'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      Extracted Text
+                    </button>
+                  </div>
+                )}
+
+                {previewDoc.file?.url && (
+                  <a
+                    href={previewDoc.file.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                      darkMode ? 'bg-white/5 hover:bg-white/10 border-[#2a2a30] text-gray-200' : 'bg-white hover:bg-gray-100 border-gray-300 text-gray-700'
+                    }`}
+                  >
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                    <span>Open Original</span>
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className={`p-1.5 rounded-lg transition-colors ${darkMode ? 'hover:bg-white/10 text-gray-400 hover:text-white' : 'hover:bg-gray-200 text-gray-500 hover:text-gray-900'}`}
+                  aria-label="Close document preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-5">
+              {previewDoc.activeTab === 'pdf' && previewDoc.file?.url ? (
+                <iframe
+                  src={previewDoc.file.url}
+                  title={previewDoc.file.name}
+                  className="w-full h-full rounded-xl border border-white/10 bg-white"
+                />
+              ) : previewDoc.loading ? (
+                <div className="h-full flex flex-col items-center justify-center gap-2 text-gray-400 text-xs">
+                  <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
+                  <span>Loading document content...</span>
+                </div>
+              ) : previewDoc.content ? (
+                <pre className={`whitespace-pre-wrap break-words font-sans text-xs sm:text-sm leading-relaxed p-4 rounded-xl border ${
+                  darkMode ? 'bg-[#0e0e10] border-[#25252b] text-gray-200' : 'bg-gray-50 border-gray-200 text-gray-800'
+                }`}>
+                  {previewDoc.content}
+                </pre>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center gap-3 text-center text-gray-400 text-xs px-6">
+                  <FileText className="w-10 h-10 opacity-40" />
+                  <p className="max-w-md leading-relaxed">
+                    {previewDoc.error || 'No extracted text available for this document.'}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

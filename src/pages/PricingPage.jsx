@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 const PRO_PLAN = {
     name: 'NetRoot AI Pro',
     description: 'For power users who need more.',
-    price: 19,
+    price: 20,
     currencySymbol: '$',
 };
 
@@ -42,7 +42,7 @@ export default function PricingPage() {
     const fluxImageLimit = getModelImageLimit('pro', 'black-forest-labs/FLUX.1-schnell');
     const proFeatures = [
         `${proLimit.toLocaleString()} tokens / day`,
-        months === 3 ? 'Includes $35.00 Free Wallet Credits' : 'Includes $12.00 Free Wallet Credits',
+        months === 3 ? 'Includes $30.00 Free Wallet Credits' : 'Includes $10.00 Free Wallet Credits',
         t('plans.modelsAvailable', { count: proModelsCount }),
         t('plans.fluxImages', { count: fluxImageLimit }),
         'Unlimited AI presentations & edits',
@@ -110,19 +110,14 @@ export default function PricingPage() {
                                         : darkMode ? 'border-[#333] text-gray-400 hover:text-white bg-[#1a1a1a]' : 'border-gray-200 text-gray-600 bg-gray-50'
                                 }`}
                             >
-                                <span>{value} {value === 1 ? 'Month ($19/mo)' : 'Months ($49/3mo)'}</span>
-                                {value === 3 && (
-                                    <span className="text-[10px] bg-emerald-500 text-white px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                                        Save $8
-                                    </span>
-                                )}
+                                <span>{value} {value === 1 ? 'Month ($20)' : 'Months ($60)'}</span>
                             </button>
                         ))}
                     </div>
                     <p className={`text-xs mt-2.5 font-medium ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`}>
                         {months === 3
-                            ? '✨ Special: $49 billed every 3 months (Includes $35 Wallet Credits)'
-                            : '✨ $19 billed every month (Includes $12 Wallet Credits)'}
+                            ? '✨ $60 billed every 3 months (Includes $30 Wallet Credits)'
+                            : '✨ $20 billed every month (Includes $10 Wallet Credits)'}
                     </p>
                     <label className={`mt-3 flex items-center gap-2 text-xs cursor-pointer ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}><input type="checkbox" checked={autoRenewChoice} onChange={event => setAutoRenewChoice(event.target.checked)} className="accent-blue-600" /> {t('plans.autoRenew')}</label>
                 </div>
@@ -181,14 +176,14 @@ export default function PricingPage() {
                         <div className="mb-6">
                             <div className="flex items-baseline gap-1">
                                 <span className={`text-4xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                                    ${months === 3 ? '49' : '19'}
+                                    ${months === 3 ? '60' : '20'}
                                 </span>
                                 <span className={`text-sm ml-1 ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
                                     /{months === 3 ? '3 months' : 'month'}
                                 </span>
                             </div>
                             <span className="inline-block text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full mt-2 font-mono">
-                                + ${months === 3 ? '35.00' : '12.00'} Wallet Credits Included
+                                + ${months === 3 ? '30.00' : '10.00'} Wallet Credits Included
                             </span>
                         </div>
                         <ul className="space-y-3 mb-8 flex-1">

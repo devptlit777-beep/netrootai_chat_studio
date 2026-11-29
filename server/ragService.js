@@ -127,17 +127,25 @@ export async function extractTextFromFile({ buffer, fileName = '', mimeType = ''
   if (ext === 'pdf' || mimeType === 'application/pdf') {
     try {
       const pdfModule = require('pdf-parse');
-      // If constructor exists
+      // If constructor exists (pdf-parse v2 requires { data: new Uint8Array(buffer) })
       if (pdfModule.PDFParse) {
-        const parser = new pdfModule.PDFParse(buffer);
+        const parser = new pdfModule.PDFParse({ data: new Uint8Array(buffer) });
         if (typeof parser.load === 'function') await parser.load();
         if (typeof parser.getText === 'function') {
           const result = await parser.getText();
           const text = typeof result === 'string' ? result : (result?.text || '');
+          const pages = Array.isArray(result?.pages) ? result.pages : [];
+          const sections = pages.length > 0
+            ? pages.map((p, idx) => ({
+                title: `Page ${p.num || idx + 1}`,
+                text: p.text || '',
+                metadata: { page: p.num || idx + 1 },
+              })).filter(s => s.text.trim())
+            : [{ title: 'PDF Content', text, metadata: {} }];
           return {
             text,
             fileType: 'pdf',
-            sections: [{ title: 'PDF Content', text, metadata: {} }],
+            sections,
           };
         }
       } else if (typeof pdfModule === 'function') {
@@ -554,6 +562,73 @@ export function listDocuments({ userId = null, workspaceId = null, threadId = nu
     createdAt: d.createdAt,
     status: d.status,
   }));
+}
+
+/**
+ * Returns extracted text content for a document by fileName (and optional threadId) for in-app preview.
+ */
+export async function getDocumentPreview({ fileName, threadId = null, url = null } = {}) {
+  if (!fileName) return { found: false };
+  const store = loadRagStore();
+  const targetName = String(fileName).trim().toLowerCase();
+
+  const matches = store.documents.filter(d => String(d.fileName || '').trim().toLowerCase() === targetName);
+  let doc = threadId ? matches.find(d => d.threadId === threadId) : null;
+  if (!doc && matches.length > 0) {
+    doc = matches[matches.length - 1];
+  }
+
+  let content = '';
+  if (doc) {
+    const docChunks = store.chunks
+      .filter(c => c.documentId === doc.id)
+      .sort((a, b) => (a.chunkIndex || 0) - (b.chunkIndex || 0));
+
+    content = docChunks.map(c => {
+      const sec = c.metadata?.section ? `--- ${c.metadata.section} ---\n` : '';
+      return `${sec}${c.content}`;
+    }).join('\n\n');
+  }
+
+  // Self-heal: if old cached PDF text is raw %PDF- binary or missing, and a URL exists, fetch & extract clean text
+  const looksLikeRawPdf = content.trimStart().startsWith('%PDF-');
+  if ((!doc || looksLikeRawPdf) && url && targetName.endsWith('.pdf')) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        const extracted = await extractTextFromFile({ buffer: buf, fileName, mimeType: 'application/pdf' });
+        if (extracted?.text && !extracted.text.trimStart().startsWith('%PDF-')) {
+          return {
+            found: true,
+            document: doc
+              ? { id: doc.id, fileName: doc.fileName, fileType: 'pdf', fileSize: buf.length, totalChunks: extracted.sections?.length || doc.totalChunks, createdAt: doc.createdAt }
+              : { id: 'live', fileName, fileType: 'pdf', fileSize: buf.length, totalChunks: extracted.sections?.length || 1, createdAt: new Date().toISOString() },
+            content: extracted.text,
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('[rag] Live PDF preview fallback notice:', err.message);
+    }
+  }
+
+  if (!doc) return { found: false };
+
+  return {
+    found: true,
+    document: {
+      id: doc.id,
+      fileName: doc.fileName,
+      fileType: doc.fileType,
+      fileSize: doc.fileSize,
+      totalChunks: doc.totalChunks,
+      createdAt: doc.createdAt,
+    },
+    content: looksLikeRawPdf
+      ? 'This PDF was indexed before the clean text parser upgrade. Please re-upload the PDF (or use PDF View) to inspect its formatted text.'
+      : content,
+  };
 }
 
 /**

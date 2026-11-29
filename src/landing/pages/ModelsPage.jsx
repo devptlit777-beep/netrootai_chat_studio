@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -162,20 +162,7 @@ const ALL_MODELS = [
     pricing: '10 free/mo on Pro',
     desc: 'Rectified flow 12B parameter image generator producing ultra-high fidelity photography.',
   },
-  {
-    id: 'agnes/video-2.5-flash',
-    name: 'Agnes Video 2.5 Flash',
-    provider: 'Fal.ai / Agnes',
-    category: 'media',
-    badge: 'Motion Engine',
-    badgeColor: 'purple',
-    latency: '4.8s',
-    throughput: '60 FPS',
-    context: '16:9 / 9:16',
-    pricing: 'Usage Wallet',
-    desc: 'Generative video model delivering cinematic camera orbit and realistic physics motion.',
-  },
-];
+  ];
 
 export default function ModelsPage() {
   const { user } = useAuth();
@@ -207,7 +194,7 @@ export default function ModelsPage() {
           <h1 className="text-4xl sm:text-6xl font-extrabold text-white tracking-tight leading-tight">
             Unified Access to{' '}
             <span className="text-blue-500">
-              470+ AI Models.
+              500+ AI Models.
             </span>
           </h1>
 

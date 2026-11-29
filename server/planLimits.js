@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+﻿import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -84,7 +84,7 @@ function canUseModel(plan, model) {
     if (normPlan === 'free' && isModelFreeInCache(normalizedModel)) {
         return true;
     }
-    // Pro and Enterprise have access to all 470+ frontier and open-source models
+    // Pro and Enterprise have access to all 500+ frontier and open-source models
     if (normPlan === 'pro' || normPlan === 'enterprise') {
         return true;
     }

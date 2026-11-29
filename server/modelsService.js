@@ -43,7 +43,7 @@ const POPULAR_SLUGS = new Set([
   'openai/gpt-4o-mini',
   'openai/o3-mini',
   'meta-llama/llama-3.1-70b-instruct',
-  'meta-llama/llama-3.1-8b-instruct:free',
+  'liquid/lfm-3-1.7b:free',
   'google/gemini-flash-1.5',
   'google/gemini-pro-1.5',
   'qwen/qwen-2.5-72b-instruct',
@@ -127,31 +127,6 @@ export const NATIVE_GROQ_MODELS = [
     tpm: 6000,
   },
   {
-    id: 'ppt-studio',
-    name: 'ppt-studio',
-    display_name: 'PPT Studio',
-    provider: 'NetRoot AI',
-    description: 'Enterprise presentation engine powered by Llama 3.3 on Groq LPU with structured slide layout schemas and visual hierarchy.',
-    context_length: 131072,
-    modalities: ['text'],
-    is_free: true,
-    base_pricing: { prompt: 0, completion: 0, image: 0, request: 0 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0, request: 0, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 75, intelligence_index: 78 } },
-    supported_parameters: ['temperature', 'top_p', 'max_tokens'],
-    uptime_pct: 99.9,
-    custom_badge: 'Presentation',
-    badge_override: true,
-    is_visible: true,
-    is_featured: false,
-    min_plan: 'free',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Native Groq',
-    rpm: 30,
-    tpm: 6000,
-  },
-  {
     id: 'groq/compound-mini',
     name: 'groq/compound-mini',
     display_name: 'Compound Mini',
@@ -203,325 +178,7 @@ export const NATIVE_GROQ_MODELS = [
   },
 ];
 
-export const NATIVE_FAL_MODELS = [
-  // --- IMAGE GENERATION ---
-  {
-    id: 'fal-ai/flux/schnell',
-    name: 'fal-ai/flux/schnell',
-    display_name: 'FLUX.1 [schnell]',
-    provider: 'Black Forest Labs',
-    description: '12B parameter next-generation open-weights image generator optimized for ultra-fast 1-4 step generation with high photorealism and typography.',
-    context_length: 0,
-    modalities: ['image'],
-    media_category: 'image',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0.003, request: 0.003 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0.0036, request: 0.0036, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 94 } },
-    supported_parameters: ['prompt', 'image_size', 'num_inference_steps', 'seed'],
-    uptime_pct: 99.9,
-    custom_badge: 'Ultra Fast Image',
-    badge_override: true,
-    is_visible: true,
-    is_featured: true,
-    min_plan: 'free',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Black Forest Labs',
-    rpm: 60,
-    tpm: 60,
-  },
-  {
-    id: 'fal-ai/flux-pro/v1.1',
-    name: 'fal-ai/flux-pro/v1.1',
-    display_name: 'FLUX 1.1 [pro]',
-    provider: 'Black Forest Labs',
-    description: 'Black Forest Labs flagship professional image generator with 6x faster inference than FLUX.1 [pro] and exceptional artistic fidelity.',
-    context_length: 0,
-    modalities: ['image'],
-    media_category: 'image',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0.04, request: 0.04 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0.048, request: 0.048, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 98 } },
-    supported_parameters: ['prompt', 'aspect_ratio', 'output_format', 'safety_tolerance'],
-    uptime_pct: 99.9,
-    custom_badge: 'Studio Flagship',
-    badge_override: true,
-    is_visible: true,
-    is_featured: true,
-    min_plan: 'pro',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Black Forest Labs',
-    rpm: 30,
-    tpm: 30,
-  },
-  {
-    id: 'fal-ai/flux-realism',
-    name: 'fal-ai/flux-realism',
-    display_name: 'FLUX Realism Studio',
-    provider: 'Black Forest Labs',
-    description: 'Fine-tuned FLUX LoRA architecture specialized for hyper-realistic human portraits, natural lighting, skin textures, and macro photography.',
-    context_length: 0,
-    modalities: ['image'],
-    media_category: 'image',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0.035, request: 0.035 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0.042, request: 0.042, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 95 } },
-    supported_parameters: ['prompt', 'negative_prompt', 'aspect_ratio', 'guidance_scale'],
-    uptime_pct: 99.8,
-    custom_badge: 'Hyper Realism',
-    badge_override: true,
-    is_visible: true,
-    is_featured: false,
-    min_plan: 'pro',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Black Forest Labs',
-    rpm: 30,
-    tpm: 30,
-  },
-  {
-    id: 'fal-ai/recraft-v20',
-    name: 'fal-ai/recraft-v20',
-    display_name: 'Recraft V20 Vector & 3D',
-    provider: 'Recraft AI',
-    description: 'Specialized generative model for vector illustrations, 3D icons, clean corporate design assets, and typographic artwork.',
-    context_length: 0,
-    modalities: ['image'],
-    media_category: 'image',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0.04, request: 0.04 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0.048, request: 0.048, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 91 } },
-    supported_parameters: ['prompt', 'style', 'colors', 'aspect_ratio'],
-    uptime_pct: 99.7,
-    custom_badge: 'Vector & 3D',
-    badge_override: true,
-    is_visible: true,
-    is_featured: false,
-    min_plan: 'pro',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Recraft AI',
-    rpm: 30,
-    tpm: 30,
-  },
-  {
-    id: 'fal-ai/stable-diffusion-v35-large',
-    name: 'fal-ai/stable-diffusion-v35-large',
-    display_name: 'Stable Diffusion 3.5 Large',
-    provider: 'Stability AI',
-    description: 'Stability AIs most powerful 8B multimodal diffusion transformer model with superior prompt obedience and typography generation.',
-    context_length: 0,
-    modalities: ['image'],
-    media_category: 'image',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0.065, request: 0.065 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0.078, request: 0.078, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 93 } },
-    supported_parameters: ['prompt', 'aspect_ratio', 'cfg', 'steps'],
-    uptime_pct: 99.8,
-    custom_badge: 'Stability AI',
-    badge_override: true,
-    is_visible: true,
-    is_featured: false,
-    min_plan: 'pro',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Stability AI',
-    rpm: 30,
-    tpm: 30,
-  },
-
-  // --- VIDEO GENERATION ---
-  {
-    id: 'fal-ai/kling-video/v1.5/pro',
-    name: 'fal-ai/kling-video/v1.5/pro',
-    display_name: 'Kling 1.5 Pro Video',
-    provider: 'Kuaishou AI',
-    description: 'State of the art 1080p high definition cinematic video generation with dynamic camera movement, motion adherence, and fluid physical realism.',
-    context_length: 0,
-    modalities: ['video'],
-    media_category: 'video',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0.25, request: 0.25 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0.30, request: 0.30, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 97 } },
-    supported_parameters: ['prompt', 'duration', 'aspect_ratio', 'camera_control'],
-    uptime_pct: 99.8,
-    custom_badge: '1080p Cinematic',
-    badge_override: true,
-    is_visible: true,
-    is_featured: true,
-    min_plan: 'pro',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Kuaishou AI',
-    rpm: 20,
-    tpm: 20,
-  },
-  {
-    id: 'fal-ai/luma-dream-machine/ray-2',
-    name: 'fal-ai/luma-dream-machine/ray-2',
-    display_name: 'Luma Dream Machine Ray 2',
-    provider: 'Luma AI',
-    description: 'Luma Ray 2 foundation model producing highly realistic physical motion, camera pans, character continuity, and 3D visual consistency.',
-    context_length: 0,
-    modalities: ['video'],
-    media_category: 'video',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0.20, request: 0.20 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0.24, request: 0.24, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 96 } },
-    supported_parameters: ['prompt', 'aspect_ratio', 'loop'],
-    uptime_pct: 99.7,
-    custom_badge: 'Ray 2 Physics',
-    badge_override: true,
-    is_visible: true,
-    is_featured: false,
-    min_plan: 'pro',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Luma AI',
-    rpm: 20,
-    tpm: 20,
-  },
-  {
-    id: 'fal-ai/minimax/video-01',
-    name: 'fal-ai/minimax/video-01',
-    display_name: 'MiniMax Hailuo Video-01',
-    provider: 'MiniMax',
-    description: 'MiniMax high-motion generative video model excelling in cinematic lighting, natural human emotions, and high-framerate action shots.',
-    context_length: 0,
-    modalities: ['video'],
-    media_category: 'video',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0.22, request: 0.22 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0.26, request: 0.26, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 95 } },
-    supported_parameters: ['prompt', 'prompt_optimizer'],
-    uptime_pct: 99.6,
-    custom_badge: 'Cinematic Motion',
-    badge_override: true,
-    is_visible: true,
-    is_featured: false,
-    min_plan: 'pro',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'MiniMax AI',
-    rpm: 20,
-    tpm: 20,
-  },
-  {
-    id: 'fal-ai/cogvideox-5b',
-    name: 'fal-ai/cogvideox-5b',
-    display_name: 'CogVideoX 5B Video',
-    provider: 'THUDM / Zhipu AI',
-    description: 'Zhipu AI 5B parameter open-weights 3D video transformer producing smooth cinematic motion clips from descriptive prompts.',
-    context_length: 0,
-    modalities: ['video'],
-    media_category: 'video',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0.05, request: 0.05 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0.06, request: 0.06, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 90 } },
-    supported_parameters: ['prompt', 'num_frames'],
-    uptime_pct: 99.5,
-    custom_badge: 'Open Weights Video',
-    badge_override: true,
-    is_visible: true,
-    is_featured: false,
-    min_plan: 'free',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Zhipu AI',
-    rpm: 20,
-    tpm: 20,
-  },
-
-  // --- AUDIO / SPEECH / MUSIC GENERATION ---
-  {
-    id: 'fal-ai/f5-tts',
-    name: 'fal-ai/f5-tts',
-    display_name: 'F5-TTS Voice Studio',
-    provider: 'SWIFT OpenAudio',
-    description: 'Non-autoregressive flow-matching speech synthesis system providing expressive multilingual speech generation and instant voice cloning.',
-    context_length: 0,
-    modalities: ['audio'],
-    media_category: 'audio',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0, request: 0.002 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0, request: 0.0024, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 92 } },
-    supported_parameters: ['gen_text', 'ref_audio_url', 'ref_text'],
-    uptime_pct: 99.9,
-    custom_badge: 'Voice Cloning',
-    badge_override: true,
-    is_visible: true,
-    is_featured: true,
-    min_plan: 'free',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'OpenAudio Lab',
-    rpm: 40,
-    tpm: 40,
-  },
-  {
-    id: 'fal-ai/stable-audio',
-    name: 'fal-ai/stable-audio',
-    display_name: 'Stable Audio 2.0 Music & SFX',
-    provider: 'Stability AI',
-    description: 'Generate high-resolution 44.1kHz stereo audio, full musical tracks, ambient soundscapes, and cinematic sound effects up to 3 minutes.',
-    context_length: 0,
-    modalities: ['audio'],
-    media_category: 'audio',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0, request: 0.015 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0, request: 0.018, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 94 } },
-    supported_parameters: ['prompt', 'seconds_total', 'steps'],
-    uptime_pct: 99.8,
-    custom_badge: 'Stereo Audio & Music',
-    badge_override: true,
-    is_visible: true,
-    is_featured: false,
-    min_plan: 'pro',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'Stability AI',
-    rpm: 30,
-    tpm: 30,
-  },
-  {
-    id: 'fal-ai/whisper',
-    name: 'fal-ai/whisper',
-    display_name: 'Whisper Large v3 Studio',
-    provider: 'OpenAI',
-    description: 'High-speed cloud transcription and audio intelligence with word-level timestamps, multilingual recognition, and speaker diarization.',
-    context_length: 0,
-    modalities: ['audio'],
-    media_category: 'audio',
-    is_free: false,
-    base_pricing: { prompt: 0, completion: 0, image: 0, request: 0.001 },
-    calculated_pricing: { prompt: 0, completion: 0, image: 0, request: 0.0012, margin_percentage: 20 },
-    benchmarks: { artificial_analysis: { coding_index: 0, intelligence_index: 95 } },
-    supported_parameters: ['audio_url', 'task', 'language'],
-    uptime_pct: 99.9,
-    custom_badge: 'Transcription & Audio',
-    badge_override: true,
-    is_visible: true,
-    is_featured: false,
-    min_plan: 'free',
-    openrouter_rank: null,
-    openrouter_tokens: 0,
-    openrouter_volume_str: 'OpenAI Audio',
-    rpm: 60,
-    tpm: 60,
-  },
-];
+export const NATIVE_FAL_MODELS = [];
 
 function getSupabase() {
   const url = process.env.VITE_SUPABASE_URL;
@@ -638,12 +295,11 @@ export function saveLocalRankings(rankings) {
   }
 }
 
-export function computeAutoBadge(m) {
+export function computeAutoBadge(m, isFree = false) {
   const id = (m.id || '').toLowerCase();
   const name = (m.name || '').toLowerCase();
   const promptPrice = Number(m.pricing?.prompt || 0);
   const compPrice = Number(m.pricing?.completion || 0);
-  const isFree = promptPrice === 0 && compPrice === 0;
 
   if (isFree) return '100% Free';
 
@@ -660,8 +316,7 @@ export function computeAutoBadge(m) {
     return 'Coding Pro';
   }
 
-  const intellScore = m.benchmarks?.artificial_analysis?.intelligence_index;
-  if (promptPrice <= 0.0000005 && (intellScore >= 35 || promptPrice < 0.0000003)) {
+  if (promptPrice <= 0.0000005 && promptPrice > 0) {
     return 'Best Value';
   }
 
@@ -698,8 +353,7 @@ export function deriveProvider(id, name) {
       'nousresearch': 'Nous Research',
       'groq': 'Groq',
       'sdaia': 'SDAIA',
-      'fal-ai': 'Fal.ai',
-      'kuaishou': 'Kuaishou',
+            'kuaishou': 'Kuaishou',
       'stabilityai': 'Stability AI',
       'luma': 'Luma AI',
     };
@@ -717,7 +371,7 @@ export function formatDisplayName(id, name) {
 }
 
 export async function syncModelsFromOpenRouter() {
-  console.log('[modelsService] Syncing models from OpenRouter API...');
+  console.log('[modelsService] Syncing models from OpenRouter API (Chat, Images, Videos)...');
   const settings = await getGlobalSettings();
   const margin = Number(settings.global_margin_percentage || 20);
 
@@ -726,21 +380,94 @@ export async function syncModelsFromOpenRouter() {
     headers['Authorization'] = `Bearer ${process.env.OPENROUTER_API_KEY}`;
   }
 
-  const response = await fetch('https://openrouter.ai/api/v1/models', { headers });
-  if (!response.ok) {
-    throw new Error(`OpenRouter API failed with status: ${response.status}`);
+  // Fetch Chat, Image, Video, and Embedding models in parallel
+  const [chatRes, imgRes, vidRes, embRes] = await Promise.all([
+    fetch('https://openrouter.ai/api/v1/models', { headers }).catch(e => ({ ok: false, error: e })),
+    fetch('https://openrouter.ai/api/v1/images/models', { headers }).catch(e => ({ ok: false, error: e })),
+    fetch('https://openrouter.ai/api/v1/videos/models', { headers }).catch(e => ({ ok: false, error: e })),
+    fetch('https://openrouter.ai/api/v1/embeddings/models', { headers }).catch(e => ({ ok: false, error: e })),
+  ]);
+
+  const chatJson = chatRes.ok ? await chatRes.json() : { data: [] };
+  const imgJson = imgRes.ok ? await imgRes.json() : { data: [] };
+  const vidJson = vidRes.ok ? await vidRes.json() : { data: [] };
+  const embJson = embRes.ok ? await embRes.json() : { data: [] };
+
+  const rawMap = new Map();
+
+  // 1. Process Chat Models
+  (Array.isArray(chatJson.data) ? chatJson.data : []).forEach(m => {
+    const id = (m.id || '').toLowerCase();
+    if (id.startsWith('thinkingmachines/') || id.includes('inkling')) return;
+    rawMap.set(m.id, { ...m, _mediaType: 'chat' });
+  });
+
+  // 2. Process Image Models
+  (Array.isArray(imgJson.data) ? imgJson.data : []).forEach(m => {
+    if (rawMap.has(m.id)) {
+      rawMap.set(m.id, { ...rawMap.get(m.id), ...m, _mediaType: 'image' });
+    } else {
+      rawMap.set(m.id, { ...m, _mediaType: 'image' });
+    }
+  });
+
+  // 3. Process Video Models
+  (Array.isArray(vidJson.data) ? vidJson.data : []).forEach(m => {
+    if (rawMap.has(m.id)) {
+      rawMap.set(m.id, { ...rawMap.get(m.id), ...m, _mediaType: 'video' });
+    } else {
+      rawMap.set(m.id, { ...m, _mediaType: 'video' });
+    }
+  });
+
+  // 4. Process Embedding Models
+  (Array.isArray(embJson.data) ? embJson.data : []).forEach(m => {
+    if (rawMap.has(m.id)) {
+      rawMap.set(m.id, { ...rawMap.get(m.id), ...m, _mediaType: 'embedding' });
+    } else {
+      rawMap.set(m.id, { ...m, _mediaType: 'embedding' });
+    }
+  });
+
+  const rawList = Array.from(rawMap.values());
+  console.log(`[modelsService] Received ${rawList.length} total raw models from OpenRouter (Chat, Image, Video, Embeddings)`);
+
+  // Hydrate authentic per-image & per-video endpoint pricing where list API omits pricing
+  const endpointCandidates = rawList.filter(m =>
+    typeof m.endpoints === 'string' &&
+    m.endpoints.startsWith('/api/v1/') &&
+    !m.pricing?.image &&
+    !m.pricing?.duration_seconds &&
+    !m.pricing_skus
+  );
+  if (endpointCandidates.length > 0) {
+    console.log(`[modelsService] Hydrating authentic endpoint pricing for ${endpointCandidates.length} media models...`);
+    const CONCURRENCY = 12;
+    for (let i = 0; i < endpointCandidates.length; i += CONCURRENCY) {
+      const batch = endpointCandidates.slice(i, i + CONCURRENCY);
+      await Promise.all(batch.map(async m => {
+        try {
+          const epRes = await fetch(`https://openrouter.ai${m.endpoints}`, { headers });
+          if (!epRes.ok) return;
+          const epJson = await epRes.json().catch(() => null);
+          const pricingArr = epJson?.endpoints?.[0]?.pricing;
+          if (Array.isArray(pricingArr)) {
+            const outImg = pricingArr.find(p => (p.billable === 'output_image' || p.unit === 'image') && Number(p.cost_usd) > 0);
+            const outVid = pricingArr.find(p => (p.billable === 'output_video' || p.unit === 'second') && Number(p.cost_usd) > 0);
+            if (outImg || outVid) {
+              m.pricing = { ...(m.pricing || {}) };
+              if (outImg) m.pricing.image = Number(outImg.cost_usd);
+              if (outVid) m.pricing.duration_seconds = Number(outVid.cost_usd);
+            }
+          }
+        } catch {
+          // ignore individual endpoint fetch timeout
+        }
+      }));
+    }
   }
 
-  const json = await response.json();
-  const rawList = (Array.isArray(json.data) ? json.data : []).filter(raw => {
-    const id = (raw.id || '').toLowerCase();
-    // Exclude partner-gated models that fail on web chat with 403 Forbidden
-    if (id.startsWith('thinkingmachines/') || id.includes('inkling')) return false;
-    return true;
-  });
-  console.log(`[modelsService] Received ${rawList.length} raw models from OpenRouter`);
-
-  // 2. Fetch authentic OpenRouter daily volume rankings dataset
+  // Fetch authentic OpenRouter daily volume rankings dataset
   const rankingsMap = new Map();
   const topRankingsList = [];
   try {
@@ -776,7 +503,7 @@ export async function syncModelsFromOpenRouter() {
           topRankingsList.push(rankObj);
         });
         saveLocalRankings(topRankingsList);
-        console.log(`[modelsService] Synced ${topRankingsList.length} authentic OpenRouter rankings (Top 1: ${topRankingsList[0]?.model_permaslug} with ${topRankingsList[0]?.volume_formatted})`);
+        console.log(`[modelsService] Synced ${topRankingsList.length} authentic OpenRouter rankings`);
       }
     }
   } catch (err) {
@@ -812,21 +539,60 @@ export async function syncModelsFromOpenRouter() {
     const id = raw.id;
     const existing = existingMap.get(id) || {};
 
+    const idLower = (id || '').toLowerCase();
+    const isVid = raw._mediaType === 'video' || (raw.architecture?.output_modalities || []).includes('video') || idLower.includes('video') || idLower.includes('kling') || idLower.includes('luma') || idLower.includes('veo') || idLower.includes('wan-3') || idLower.includes('seedance') || idLower.includes('hailuo');
+    const isImg = !isVid && (raw._mediaType === 'image' || (raw.architecture?.output_modalities || []).includes('image') || idLower.includes('flux') || idLower.includes('recraft') || idLower.includes('diffusion') || idLower.includes('imagen') || idLower.includes('seedream') || idLower.includes('image'));
+    const isAud = !isVid && !isImg && (idLower.includes('audio') || idLower.includes('lyria') || idLower.includes('speech') || idLower.includes('tts') || (raw.architecture?.output_modalities || []).includes('audio'));
+    const isEmb = !isVid && !isImg && !isAud && (raw._mediaType === 'embedding' || (raw.architecture?.output_modalities || []).includes('embeddings') || idLower.includes('embed') || idLower.includes('rerank'));
+    const mediaCategory = isVid ? 'video' : isImg ? 'image' : isAud ? 'audio' : isEmb ? 'embedding' : 'chat';
+
     const rawPrompt = Number(raw.pricing?.prompt || 0);
     const rawComp = Number(raw.pricing?.completion || 0);
-    const rawImage = Number(raw.pricing?.image || 0);
+    const rawImage = Number(raw.pricing?.image || raw.pricing?.image_output || (raw.pricing_skus?.image) || 0);
     const rawReq = Number(raw.pricing?.request || 0);
+    const rawVideoSec = Number(
+      raw.pricing_skus?.duration_seconds_1080p ||
+      raw.pricing_skus?.duration_seconds ||
+      raw.pricing_skus?.duration_seconds_720p ||
+      (raw.pricing_skus?.cents_per_second_output ? Number(raw.pricing_skus.cents_per_second_output) / 100 : 0) ||
+      raw.pricing?.duration_seconds || 0
+    );
+    const rawAudio = Number(raw.pricing?.audio || raw.pricing?.audio_output || 0);
 
-    const isFree = rawPrompt === 0 && rawComp === 0 && rawImage === 0;
+    const hasAnyCost = (
+      rawPrompt > 0 ||
+      rawComp > 0 ||
+      rawImage > 0 ||
+      rawVideoSec > 0 ||
+      rawAudio > 0 ||
+      rawReq > 0 ||
+      Boolean(raw.pricing_skus && Object.values(raw.pricing_skus).some(v => Number(v) > 0))
+    );
 
-    // Apply auto margin
+    // Watertight Free Rule: Model is ONLY free if it officially has ':free' in ID OR is in NATIVE_GROQ_MODELS or lyria free preview!
+    const isExplicitlyFreeSlug = id.endsWith(':free') || id.includes(':free');
+    const isNativeGroqFree = NATIVE_GROQ_MODELS.some(m => m.id === id);
+    const isFree = !hasAnyCost && (isExplicitlyFreeSlug || isNativeGroqFree || id.includes('lyria-3'));
+
+    // Apply auto margin (default 20%)
     const calcPrompt = isFree ? 0 : rawPrompt * (1 + margin / 100);
     const calcComp = isFree ? 0 : rawComp * (1 + margin / 100);
-    const calcImage = isFree ? 0 : rawImage * (1 + margin / 100);
+    const calcImage = isFree ? 0 : (rawImage > 0 ? rawImage * (1 + margin / 100) : (isImg ? 0.04 * (1 + margin / 100) : 0));
+    const calcVideo = isFree ? 0 : (rawVideoSec > 0 ? rawVideoSec * (1 + margin / 100) : (isVid ? 0.10 * (1 + margin / 100) : 0));
+    const calcAudio = isFree ? 0 : (rawAudio > 0 ? rawAudio * (1 + margin / 100) : 0);
     const calcReq = isFree ? 0 : rawReq * (1 + margin / 100);
 
     const provider = deriveProvider(id, raw.name || id);
-    let autoBadge = computeAutoBadge(raw);
+    let autoBadge;
+    if (isVid) {
+      autoBadge = 'Video Studio';
+    } else if (isImg) {
+      autoBadge = isFree ? '100% Free' : 'Image Studio';
+    } else if (isAud) {
+      autoBadge = isFree ? 'Free Music Studio' : 'Audio Studio';
+    } else {
+      autoBadge = computeAutoBadge(raw, isFree);
+    }
 
     // Match with real OpenRouter Ranking & Token Volume
     const canonical = raw.canonical_slug || '';
@@ -837,19 +603,6 @@ export async function syncModelsFromOpenRouter() {
       rankInfo = rankingsMap.get(id);
     } else if (canonical && rankingsMap.has(canonical)) {
       rankInfo = rankingsMap.get(canonical);
-    } else if (!isBatch) {
-      const baseId = id.split(':')[0].replace(/-\d{8}$/, '').toLowerCase();
-      const idIsFree = id.includes(':free');
-      for (const [slug, info] of rankingsMap.entries()) {
-        const baseSlug = slug.split(':')[0].replace(/-\d{8}$/, '').toLowerCase();
-        const slugIsFree = slug.includes(':free');
-        if (slugIsFree !== idIsFree) continue;
-
-        if (baseId === baseSlug) {
-          rankInfo = info;
-          break;
-        }
-      }
     }
 
     const openrouterRank = rankInfo ? rankInfo.rank : null;
@@ -860,22 +613,23 @@ export async function syncModelsFromOpenRouter() {
       autoBadge = 'Trending';
     }
 
-    // Keep manual admin overrides if present
-    const customBadge = existing.badge_override ? existing.custom_badge : (existing.custom_badge || autoBadge);
+    let customBadge = existing.badge_override ? existing.custom_badge : (existing.custom_badge || autoBadge);
+    if (!isFree && customBadge === '100% Free') {
+      customBadge = autoBadge;
+    }
     const displayName = existing.display_name || formatDisplayName(id, raw.name || id);
     const isVisible = existing.is_visible !== undefined ? existing.is_visible : true;
     const isFeatured = existing.is_featured !== undefined ? existing.is_featured : false;
     const minPlan = existing.min_plan || (isFree ? 'free' : 'pro');
 
     const inputModalities = raw.architecture?.input_modalities || ['text'];
-    const outputModalities = raw.architecture?.output_modalities || ['text'];
+    const outputModalities = raw.architecture?.output_modalities || (isVid ? ['video'] : isImg ? ['image'] : isAud ? ['audio'] : isEmb ? ['embeddings'] : ['text']);
     const modalities = Array.from(new Set([...inputModalities, ...outputModalities]));
 
-    const idLower = (id || '').toLowerCase();
-    const isVid = outputModalities.includes('video') || idLower.includes('video') || idLower.includes('kling') || idLower.includes('luma') || idLower.includes('cogvideo') || idLower.includes('minimax/video');
-    const isImg = !isVid && (outputModalities.includes('image') || idLower.includes('flux') || idLower.includes('recraft') || idLower.includes('diffusion') || idLower.includes('imagen') || idLower.includes('sdxl'));
-    const isAud = !isVid && !isImg && (outputModalities.includes('speech') || outputModalities.includes('audio') || idLower.includes('tts') || idLower.includes('whisper') || idLower.includes('stable-audio'));
-    const mediaCategory = isVid ? 'video' : isImg ? 'image' : isAud ? 'audio' : 'chat';
+    // Media constraints
+    const supportedDurations = raw.supported_durations || (isVid ? [5, 10] : []);
+    const supportedResolutions = raw.supported_resolutions || (isVid ? ['720p', '1080p'] : isImg ? ['1024x1024', '1536x1024'] : []);
+    const supportedAspectRatios = raw.supported_aspect_ratios || (isVid || isImg ? ['16:9', '9:16', '1:1'] : []);
 
     return {
       id,
@@ -883,7 +637,7 @@ export async function syncModelsFromOpenRouter() {
       display_name: displayName,
       provider,
       description: raw.description || '',
-      context_length: raw.context_length || 0,
+      context_length: raw.context_length || (isVid || isImg ? 0 : 131072),
       modalities,
       output_modalities: outputModalities,
       input_modalities: inputModalities,
@@ -893,17 +647,25 @@ export async function syncModelsFromOpenRouter() {
         prompt: rawPrompt,
         completion: rawComp,
         image: rawImage,
+        video: rawVideoSec,
+        audio: rawAudio,
         request: rawReq,
       },
       calculated_pricing: {
         prompt: calcPrompt,
         completion: calcComp,
         image: calcImage,
+        video: calcVideo,
+        audio: calcAudio,
         request: calcReq,
         margin_percentage: margin,
       },
+      supported_durations: supportedDurations,
+      supported_resolutions: supportedResolutions,
+      supported_aspect_ratios: supportedAspectRatios,
+      generate_audio: raw.generate_audio || false,
       benchmarks: raw.benchmarks || {},
-      supported_parameters: raw.supported_parameters || [],
+      supported_parameters: Array.isArray(raw.supported_parameters) ? raw.supported_parameters : Object.keys(raw.supported_parameters || {}),
       uptime_pct: existing.uptime_pct || Number((99.0 + Math.random() * 0.9).toFixed(1)),
       custom_badge: customBadge,
       badge_override: Boolean(existing.badge_override),
@@ -917,9 +679,9 @@ export async function syncModelsFromOpenRouter() {
     };
   });
 
-  // Merge native Groq & Fal models into the processed list so they persist in cache
+  // Merge native Groq models into the processed list
   const processedIds = new Set(processed.map(m => m.id));
-  for (const nativeModel of [...NATIVE_GROQ_MODELS, ...NATIVE_FAL_MODELS]) {
+  for (const nativeModel of NATIVE_GROQ_MODELS) {
     if (!processedIds.has(nativeModel.id)) {
       processed.unshift(nativeModel);
     }
@@ -928,18 +690,41 @@ export async function syncModelsFromOpenRouter() {
   // Save to local cache file
   saveLocalCache(processed);
 
+  // Auto-prune retired/unlisted models in Supabase if available
+  if (sb && existingCache.length > 0) {
+    const liveIds = new Set(processed.map(m => m.id));
+    const retiredIds = existingCache.map(m => m.id).filter(id => !liveIds.has(id));
+    if (retiredIds.length > 0) {
+      console.log(`[modelsService] Auto-pruning ${retiredIds.length} retired models from active catalog...`);
+      try {
+        await sb.from('model_settings').update({ is_visible: false, status: 'retired' }).in('id', retiredIds);
+      } catch (pruneErr) {
+        console.warn('[modelsService] Prune notice:', pruneErr.message);
+      }
+    }
+  }
+
   // Update Supabase if available
   if (sb) {
     try {
       console.log(`[modelsService] Upserting ${processed.length} models into Supabase model_settings...`);
       for (let i = 0; i < processed.length; i += 100) {
         const batch = processed.slice(i, i + 100).map(m => {
-          const { last_synced_at, input_modalities, output_modalities, media_category, ...rest } = m;
+          const { last_synced_at, input_modalities, output_modalities, media_category, generate_audio, supported_durations, supported_resolutions, supported_aspect_ratios, ...rest } = m;
           return { ...rest, updated_at: last_synced_at || new Date().toISOString() };
         });
         const { error } = await sb.from('model_settings').upsert(batch, { onConflict: 'id' });
         if (error) {
-          console.warn(`[modelsService] Supabase upsert batch ${i} notice:`, error.message);
+          // If schema cache does not have openrouter_rank yet, strip ranking columns and retry so model sync doesn't fail
+          if (error.message && (error.message.includes('openrouter_rank') || error.message.includes('schema cache'))) {
+            const fallbackBatch = batch.map(({ openrouter_rank, openrouter_tokens, openrouter_volume_str, ...clean }) => clean);
+            const { error: retryErr } = await sb.from('model_settings').upsert(fallbackBatch, { onConflict: 'id' });
+            if (retryErr) {
+              console.warn(`[modelsService] Supabase fallback upsert batch ${i} notice:`, retryErr.message);
+            }
+          } else {
+            console.warn(`[modelsService] Supabase upsert batch ${i} notice:`, error.message);
+          }
         }
       }
     } catch (e) {

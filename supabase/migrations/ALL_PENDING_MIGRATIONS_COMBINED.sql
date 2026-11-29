@@ -492,3 +492,12 @@ CREATE POLICY "Members can access workspace membership" ON public.workspace_memb
       WHERE w.id = workspace_members.workspace_id AND w.user_id = auth.uid()
     ) OR email = auth.jwt()->>'email'
   );
+
+-- OpenRouter volume ranking in model_settings
+ALTER TABLE public.model_settings
+  ADD COLUMN IF NOT EXISTS openrouter_rank INTEGER DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS openrouter_tokens BIGINT DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS openrouter_volume_str TEXT DEFAULT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_model_settings_openrouter_rank ON public.model_settings(openrouter_rank);
+

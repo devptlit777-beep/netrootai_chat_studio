@@ -1,4 +1,4 @@
-import i18n from 'i18next';
+﻿import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 export const languageOptions = [
@@ -802,6 +802,8 @@ const resources = {
         unableSendNotification: 'Unable to send notification.',
       },
       billing: {
+        currentPlan: 'Current plan',
+        mostPopular: 'Most popular',
         freeVsPro: 'Free vs Pro at a glance',
         chooseDuration: 'Choose Pro duration',
         active: 'Active',
@@ -824,7 +826,7 @@ const resources = {
         downgradeDescription: 'Your {{plan}} plan gives you more room to create. Here’s what changes if you downgrade.',
         downgradeWarning: 'If you continue, your paid plan features remain active until {{date}}. After that, your account automatically moves to Free:',
         downgradeTokens: 'Your daily token allowance drops from {{pro}} to {{free}}.',
-        downgradeModels: 'Access to 470+ frontier AI models, including GPT-4o, Claude, and DeepSeek R1, ends.',
+        downgradeModels: 'Access to 500+ frontier AI models, including GPT-4o, Claude, and DeepSeek R1, ends.',
         downgradeStudio: 'Unlimited AI presentations and PPT Studio access end (Free includes 2 presentations).',
         downgradeMedia: 'FLUX image generation, Image Studio, media generation, priority inference, custom API keys, and advanced tools are no longer included.',
         downgradeWalletCredits: 'The monthly wallet credits included with your paid plan will no longer be added.',
@@ -1807,6 +1809,8 @@ const resources = {
         unableReactivate: '无法重新启用用户。',
       },
       billing: {
+        currentPlan: 'वर्तमान प्लान',
+        mostPopular: 'लोकप्रिय',
         freeVsPro: 'मुफ़्त और Pro प्लान की तुलना',
         chooseDuration: 'Pro अवधि चुनें',
         active: 'सक्रिय',

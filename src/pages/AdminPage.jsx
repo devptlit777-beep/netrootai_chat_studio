@@ -511,7 +511,7 @@ export default function AdminPage() {
                               ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
                               : 'bg-blue-500/15 text-blue-300 border border-blue-500/30'
                           }`}>
-                            {u.interval_months === 3 ? 'Pro (3 Mo - $49)' : 'Pro (1 Mo - $19)'}
+                            {u.interval_months === 3 ? 'Pro (3 Mo - $60)' : 'Pro (1 Mo - $20)'}
                           </span>
                         ) : (
                           <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${dark ? 'bg-white/5 text-gray-400 border border-[#2a2a2a]' : 'bg-gray-100 text-gray-600'}`}>

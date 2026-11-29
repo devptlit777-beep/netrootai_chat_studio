@@ -15,11 +15,13 @@ export default function HelpPage() {
     const [activeSection, setActiveSection] = useState("introduction");
     const darkMode = theme === "dark";
 
-    const localizedSections = sections.map((section) => ({
-        ...section,
-        ...t(`help.sections.${section.id}`, { returnObjects: true }),
-    }));
-    const localizedGroups = groups.map((group) => t(group === "Get started" ? "help.getStarted" : "help.learn"));
+    const localizedSections = sections.map((section) => {
+        const trans = t(`help.sections.${section.id}`, { returnObjects: true });
+        return {
+            ...section,
+            ...(typeof trans === 'object' && trans !== null ? trans : {}),
+        };
+    });
     const visibleSections = localizedSections.filter((section) =>
         `${section.title} ${section.summary}`.toLowerCase().includes(search.toLowerCase())
     );
@@ -69,12 +71,12 @@ export default function HelpPage() {
                         </label>
 
                         <nav className="mt-7 space-y-7 overflow-y-auto" aria-label={t("help.searchLabel")}>
-                            {localizedGroups.map((group) => {
+                            {groups.map((group) => {
                                 const groupSections = visibleSections.filter((section) => section.group === group);
                                 if (!groupSections.length) return null;
                                 return (
                                     <div key={group}>
-                                        <h2 className="mb-2 px-2 text-sm font-semibold">{group}</h2>
+                                        <h2 className="mb-2 px-2 text-sm font-semibold">{t(`help.group.${group}`, { defaultValue: group })}</h2>
                                         <div className="space-y-1">
                                             {groupSections.map((section) => (
                                                 <button
@@ -139,6 +141,11 @@ export default function HelpPage() {
                                     <ol className={`mt-5 list-decimal space-y-3 pl-6 leading-7 ${palette.muted}`}>
                                         {section.steps.map((step) => <li key={step}>{step}</li>)}
                                     </ol>
+                                    {section.code && (
+                                        <pre className={`mt-5 overflow-x-auto rounded-lg border p-4 font-mono text-xs leading-5 select-text ${palette.callout}`}>
+                                            <code>{section.code}</code>
+                                        </pre>
+                                    )}
                                     {section.details?.map((detail) => (
                                         <p key={detail} className={`mt-5 rounded-lg border px-4 py-3 text-sm leading-6 ${palette.callout}`}>{detail}</p>
                                     ))}

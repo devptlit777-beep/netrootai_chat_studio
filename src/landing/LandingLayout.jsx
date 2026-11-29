@@ -8,6 +8,7 @@ export default function LandingLayout({ children }) {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const location = useLocation();
   const isChatPage = location.pathname === '/chat' || location.pathname === '/trial-chat';
+  const isDocsPage = location.pathname === '/docs' || location.pathname === '/help';
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -27,7 +28,7 @@ export default function LandingLayout({ children }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#090a0f] text-slate-200 relative selection:bg-blue-600/30 selection:text-blue-200 overflow-x-hidden">
+    <div className="min-h-screen bg-[#090a0f] text-slate-200 relative selection:bg-blue-600/30 selection:text-blue-200 overflow-x-clip">
       {/* Subtle Tech Cyber Grid Pattern with Radial Vignette */}
       <div className="fixed inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_35%,#000_65%,transparent_100%)] pointer-events-none -z-10" />
 
@@ -39,11 +40,11 @@ export default function LandingLayout({ children }) {
         {children || <Outlet />}
       </main>
 
-      {/* Global Footer (hidden on dedicated trial chat page) */}
-      {!isChatPage && <LandingFooter />}
+      {/* Global Footer (hidden on dedicated trial chat and docs/help pages) */}
+      {!isChatPage && !isDocsPage && <LandingFooter />}
 
       {/* Floating Scroll to Top Button */}
-      {!isChatPage && showScrollTop && (
+      {!isChatPage && !isDocsPage && showScrollTop && (
         <button
           onClick={scrollToTop}
           aria-label="Scroll to top"

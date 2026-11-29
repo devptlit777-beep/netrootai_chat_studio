@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   TrendingUp,
@@ -23,7 +23,6 @@ import { getModelSummary } from '../../lib/modelDescriptions';
 import ProviderLogo from '../common/ProviderLogo';
 import ModelDetailModal from './ModelDetailModal';
 import ProUpgradeModal from './ProUpgradeModal';
-import FalMediaModal from './FalMediaModal';
 
 export default function ModelDiscover({ darkMode, onSelectCompare, onSwitchToCatalog }) {
   const navigate = useNavigate();
@@ -36,16 +35,29 @@ export default function ModelDiscover({ darkMode, onSelectCompare, onSwitchToCat
 
   const [modalModel, setModalModel] = useState(null);
   const [upgradeModel, setUpgradeModel] = useState(null);
-  const [falModalModel, setFalModalModel] = useState(null);
-
+  
   const isFreeModel = (m) => {
-    if (!m) return true;
+    if (!m) return false;
     const id = typeof m === 'string' ? m : m.id;
+    const hasAnyCost = (
+      (m?.calculated_pricing?.prompt || 0) > 0 ||
+      (m?.calculated_pricing?.completion || 0) > 0 ||
+      (m?.calculated_pricing?.image || 0) > 0 ||
+      (m?.calculated_pricing?.video || 0) > 0 ||
+      (m?.calculated_pricing?.audio || 0) > 0 ||
+      (m?.calculated_pricing?.request || 0) > 0 ||
+      (m?.base_pricing?.prompt || 0) > 0 ||
+      (m?.base_pricing?.completion || 0) > 0 ||
+      (m?.base_pricing?.image || 0) > 0 ||
+      (m?.base_pricing?.video || 0) > 0 ||
+      (m?.base_pricing?.audio || 0) > 0 ||
+      (m?.base_pricing?.request || 0) > 0
+    );
+    if (hasAnyCost) return false;
     if (m?.is_free) return true;
     if (id?.endsWith(':free') || id?.includes(':free')) return true;
-    const freeAllowed = ['openai/gpt-oss-20b', 'allam-2-7b', 'qwen/qwen3.8-27b', 'ppt-studio', 'fal-ai/flux/schnell', 'fal-ai/f5-tts', 'fal-ai/whisper', 'fal-ai/cogvideox-5b'];
+    const freeAllowed = ['allam-2-7b'];
     if (freeAllowed.includes(id)) return true;
-    if (m?.calculated_pricing?.prompt === 0 && m?.calculated_pricing?.completion === 0 && !m?.calculated_pricing?.image) return true;
     return false;
   };
 
@@ -202,6 +214,7 @@ export default function ModelDiscover({ darkMode, onSelectCompare, onSwitchToCat
   const isGenerativeVideo = m => {
     if (!m) return false;
     if (m.media_category === 'video') return true;
+    if (m.media_category === 'image' || m.media_category === 'audio') return false;
     const outs = Array.isArray(m.output_modalities) ? m.output_modalities : [];
     if (outs.includes('video')) return true;
     const id = (m.id || '').toLowerCase();
@@ -218,10 +231,12 @@ export default function ModelDiscover({ darkMode, onSelectCompare, onSwitchToCat
 
   const isGenerativeImage = m => {
     if (!m) return false;
+    if (m.media_category === 'video' || m.media_category === 'audio') return false;
     if (m.media_category === 'image') return true;
     const outs = Array.isArray(m.output_modalities) ? m.output_modalities : [];
     if (outs.includes('image')) return true;
     const id = (m.id || '').toLowerCase();
+    if (id.includes('video')) return false;
     return (
       id.includes('flux') ||
       id.includes('recraft') ||
@@ -236,6 +251,7 @@ export default function ModelDiscover({ darkMode, onSelectCompare, onSwitchToCat
 
   const isGenerativeAudio = m => {
     if (!m) return false;
+    if (m.media_category === 'video' || m.media_category === 'image') return false;
     if (m.media_category === 'audio') return true;
     const outs = Array.isArray(m.output_modalities) ? m.output_modalities : [];
     if (outs.includes('speech') || outs.includes('audio')) return true;
@@ -653,7 +669,7 @@ export default function ModelDiscover({ darkMode, onSelectCompare, onSwitchToCat
             <Layers className="w-3.5 h-3.5" /> Full AI Infrastructure Fleet
           </div>
           <h3 className={`text-lg sm:text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-            Ready to explore all 470+ models with live filters?
+            Ready to explore all 500+ models with live filters?
           </h3>
           <p className={`text-xs sm:text-sm max-w-2xl ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
             Jump directly into the Model Catalog with quick search, modality filters, pricing tiers, and side-by-side comparison.
@@ -691,13 +707,7 @@ export default function ModelDiscover({ darkMode, onSelectCompare, onSwitchToCat
         }}
       />
 
-      {falModalModel && (
-        <FalMediaModal
-          model={falModalModel}
-          darkMode={darkMode}
-          onClose={() => setFalModalModel(null)}
-        />
-      )}
+      
     </div>
   );
 }

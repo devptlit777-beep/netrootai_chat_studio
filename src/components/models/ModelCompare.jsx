@@ -36,7 +36,6 @@ import API_BASE from '../../lib/api';
 import { usePlan } from '../../contexts/PlanContext';
 import ModelDetailModal from './ModelDetailModal';
 import ProUpgradeModal from './ProUpgradeModal';
-import FalMediaModal from './FalMediaModal';
 import { getFullModelDescription } from '../../lib/modelDescriptions';
 import { getModelBenchmarks } from '../../lib/modelBenchmarks';
 import ProviderLogo from '../common/ProviderLogo';
@@ -56,8 +55,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
   // Detail Modal selection
   const [selectedDetailModel, setSelectedDetailModel] = useState(null);
   const [upgradeTargetModel, setUpgradeTargetModel] = useState(null);
-  const [falMediaModel, setFalMediaModel] = useState(null);
-
+  
   // Modal selector state
   const [activeSlot, setActiveSlot] = useState(null); // 'A' or 'B' or null
   const [modalSearch, setModalSearch] = useState('');
@@ -274,7 +272,8 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
     if (modalFilter === 'free') return m.is_free;
     if (modalFilter === 'vision') return Array.isArray(m.modalities) && m.modalities.includes('image');
     if (modalFilter === 'text') return Array.isArray(m.modalities) && m.modalities.includes('text');
-    if (modalFilter === 'video') return m.media_category === 'video' || m.id?.startsWith('fal-ai/kling') || m.id?.startsWith('fal-ai/luma') || m.id?.startsWith('fal-ai/minimax-video') || m.id?.startsWith('fal-ai/cogvideo');
+    if (modalFilter === 'video') return m.media_category === 'video';
+    if (modalFilter === 'image') return m.media_category === 'image';
     return true;
   });
 
@@ -282,12 +281,26 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
   const isMediaModel = (m) => Boolean(
     m?.media_category === 'video' ||
     m?.media_category === 'image' ||
-    m?.media_category === 'audio' ||
-    m?.id?.startsWith('fal-ai/')
+    m?.media_category === 'audio'
   );
-  const isVideoModel = (m) => Boolean(m?.media_category === 'video' || m?.id?.startsWith('fal-ai/kling') || m?.id?.startsWith('fal-ai/luma') || m?.id?.startsWith('fal-ai/minimax-video') || m?.id?.startsWith('fal-ai/cogvideo'));
-  const isAudioModel = (m) => Boolean(m?.media_category === 'audio' || m?.id?.startsWith('fal-ai/f5-tts') || m?.id?.startsWith('fal-ai/stable-audio') || m?.id?.startsWith('fal-ai/whisper'));
-  const isImageModel = (m) => Boolean(m?.media_category === 'image' || m?.id?.startsWith('fal-ai/flux') || m?.id?.startsWith('fal-ai/recraft') || m?.id?.startsWith('fal-ai/stable-diffusion'));
+  const isVideoModel = (m) => Boolean(m?.media_category === 'video');
+  const isAudioModel = (m) => Boolean(m?.media_category === 'audio');
+  const isImageModel = (m) => Boolean(m?.media_category === 'image');
+
+  const getMediaCostStr = (m) => {
+    if (!m) return '';
+    if (m.is_free) return '100% FREE';
+    if (isVideoModel(m)) {
+      const v = Number(m.calculated_pricing?.video || 0.12);
+      return `$${v.toFixed(2)} / sec`;
+    }
+    if (isAudioModel(m)) {
+      const a = Number(m.calculated_pricing?.audio || 0.006);
+      return `$${a.toFixed(3)} / req`;
+    }
+    const img = Number(m.calculated_pricing?.image || 0.04);
+    return `$${img.toFixed(3)} / image`;
+  };
 
   // Calculate comparative rates and metrics
   const promptRateA = modelA?.calculated_pricing?.prompt
@@ -685,7 +698,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                     </button>
                     {isMediaModel(modelA) ? (
                       <button
-                        onClick={() => setFalMediaModel(modelA)}
+                        onClick={() => navigate(`/dashboard?model=${encodeURIComponent(modelA.id)}`)}
                         className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white flex items-center gap-1 shadow-sm transition-all hover:scale-[1.02]"
                         title="Launch Media Generation Studio"
                       >
@@ -731,7 +744,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                     </button>
                     {isMediaModel(modelB) ? (
                       <button
-                        onClick={() => setFalMediaModel(modelB)}
+                        onClick={() => navigate(`/dashboard?model=${encodeURIComponent(modelB.id)}`)}
                         className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white flex items-center gap-1 shadow-sm transition-all hover:scale-[1.02]"
                         title="Launch Media Generation Studio"
                       >
@@ -807,7 +820,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                   <div className="col-span-4 font-mono">
                     {isMediaModel(modelA) ? (
                       <span className="text-purple-400 font-bold">
-                        ${modelA.calculated_pricing?.image ? Number(modelA.calculated_pricing.image).toFixed(3) : (isVideoModel(modelA) ? '0.250' : '0.050')} / render
+                        {getMediaCostStr(modelA)}
                       </span>
                     ) : modelA.is_free ? (
                       <span className="text-emerald-400 font-bold">100% FREE</span>
@@ -822,7 +835,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                   <div className="col-span-4 font-mono">
                     {isMediaModel(modelB) ? (
                       <span className="text-purple-400 font-bold">
-                        ${modelB.calculated_pricing?.image ? Number(modelB.calculated_pricing.image).toFixed(3) : (isVideoModel(modelB) ? '0.250' : '0.050')} / render
+                        {getMediaCostStr(modelB)}
                       </span>
                     ) : modelB.is_free ? (
                       <span className="text-emerald-400 font-bold">100% FREE</span>
@@ -1296,7 +1309,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                 </button>
                 {isMediaModel(modelA) ? (
                   <button
-                    onClick={() => setFalMediaModel(modelA)}
+                    onClick={() => navigate(`/dashboard?model=${encodeURIComponent(modelA.id)}`)}
                     className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 transition-all hover:scale-[1.01]"
                   >
                     {isVideoModel(modelA) ? <Film className="w-3.5 h-3.5" /> : isAudioModel(modelA) ? <Volume2 className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -1411,7 +1424,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                 </button>
                 {isMediaModel(modelB) ? (
                   <button
-                    onClick={() => setFalMediaModel(modelB)}
+                    onClick={() => navigate(`/dashboard?model=${encodeURIComponent(modelB.id)}`)}
                     className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white flex items-center justify-center gap-1.5 shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01]"
                   >
                     {isVideoModel(modelB) ? <Film className="w-3.5 h-3.5" /> : isAudioModel(modelB) ? <Volume2 className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -1599,6 +1612,8 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                 {[
                   { id: 'all', label: 'All' },
                   { id: 'free', label: '🟢 Free' },
+                  { id: 'video', label: '🎬 Video' },
+                  { id: 'image', label: '🎨 Image' },
                   { id: 'vision', label: '👁️ Vision' },
                   { id: 'text', label: '📝 Text' },
                 ].map(f => (
@@ -1671,6 +1686,18 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                           <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-emerald-500/10 text-emerald-400">
                             FREE
                           </span>
+                        ) : isVideoModel(m) ? (
+                          <span className="text-[10px] text-purple-400 font-mono font-semibold">
+                            ${(Number(m.calculated_pricing?.video) || 0.12).toFixed(2)}/s
+                          </span>
+                        ) : isAudioModel(m) ? (
+                          <span className="text-[10px] text-amber-400 font-mono font-semibold">
+                            ${(Number(m.calculated_pricing?.audio) || 0.006).toFixed(3)}/req
+                          </span>
+                        ) : isImageModel(m) ? (
+                          <span className="text-[10px] text-pink-400 font-mono font-semibold">
+                            ${(Number(m.calculated_pricing?.image) || 0.04).toFixed(3)}/img
+                          </span>
                         ) : (
                           <span className="text-[10px] text-gray-400 font-mono">
                             ${(m.calculated_pricing?.prompt * 1000000 || 0).toFixed(2)}/M
@@ -1710,19 +1737,30 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                             </span>
                           </div>
 
-                          <div className="flex items-center justify-between">
-                            <span className="text-gray-500">Input Price</span>
-                            <span className="font-mono text-gray-300 font-bold">
-                              {activePreview.is_free ? 'FREE' : `$${(activePreview.calculated_pricing?.prompt * 1000000 || 0).toFixed(2)} / 1M`}
-                            </span>
-                          </div>
+                          {isMediaModel(activePreview) ? (
+                            <div className="flex items-center justify-between">
+                              <span className="text-gray-500">Generation Rate</span>
+                              <span className="font-mono text-purple-400 font-bold">
+                                {getMediaCostStr(activePreview)}
+                              </span>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-center justify-between">
+                                <span className="text-gray-500">Input Price</span>
+                                <span className="font-mono text-gray-300 font-bold">
+                                  {activePreview.is_free ? 'FREE' : `$${(activePreview.calculated_pricing?.prompt * 1000000 || 0).toFixed(2)} / 1M`}
+                                </span>
+                              </div>
 
-                          <div className="flex items-center justify-between">
-                            <span className="text-gray-500">Output Price</span>
-                            <span className="font-mono text-gray-300 font-bold">
-                              {activePreview.is_free ? 'FREE' : `$${(activePreview.calculated_pricing?.completion * 1000000 || 0).toFixed(2)} / 1M`}
-                            </span>
-                          </div>
+                              <div className="flex items-center justify-between">
+                                <span className="text-gray-500">Output Price</span>
+                                <span className="font-mono text-gray-300 font-bold">
+                                  {activePreview.is_free ? 'FREE' : `$${(activePreview.calculated_pricing?.completion * 1000000 || 0).toFixed(2)} / 1M`}
+                                </span>
+                              </div>
+                            </>
+                          )}
 
                           <div className="flex items-center justify-between pt-1">
                             <span className="text-gray-500">Uptime Status</span>
@@ -1776,14 +1814,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
         }}
       />
 
-      {/* ── Fal.ai Media Studio Modal ── */}
-      {falMediaModel && (
-        <FalMediaModal
-          model={falMediaModel}
-          darkMode={darkMode}
-          onClose={() => setFalMediaModel(null)}
-        />
-      )}
+      
     </div>
   );
 }

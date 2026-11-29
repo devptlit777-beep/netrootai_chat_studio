@@ -209,12 +209,15 @@ export function calculateModelCost(modelId, promptTokens = 0, completionTokens =
     return { isFree: true, baseCost: 0, netrootProfit: 0, billedCost: 0 };
   }
 
-  const promptRate = found?.base_pricing?.prompt ?? (found?.calculated_pricing?.prompt ? found.calculated_pricing.prompt / 1.2 : 1.5e-6);
-  const compRate = found?.base_pricing?.completion ?? (found?.calculated_pricing?.completion ? found.calculated_pricing.completion / 1.2 : 2.0e-6);
+  const marginMultiplier = 1 + (marginPct / 100);
+  const promptRate = found?.base_pricing?.prompt ?? (found?.calculated_pricing?.prompt ? found.calculated_pricing.prompt / marginMultiplier : 1.5e-6);
+  const compRate = found?.base_pricing?.completion ?? (found?.calculated_pricing?.completion ? found.calculated_pricing.completion / marginMultiplier : 2.0e-6);
 
   const baseCost = (promptTokens * promptRate) + (completionTokens * compRate);
-  const netrootProfit = baseCost * (marginPct / 100);
-  const billedCost = baseCost + netrootProfit;
+  const billedCost = (found?.calculated_pricing?.prompt !== undefined && found?.calculated_pricing?.completion !== undefined)
+    ? (promptTokens * found.calculated_pricing.prompt) + (completionTokens * found.calculated_pricing.completion)
+    : baseCost * marginMultiplier;
+  const netrootProfit = Math.max(0, billedCost - baseCost);
 
   return {
     isFree: false,
@@ -454,6 +457,54 @@ export function createWorkspace({ name, description, environment = 'production',
   return ws;
 }
 
+function calculateWorkspaceActivityFromLogs(logs, wsId) {
+  const wsLogs = (logs || []).filter(l => l.workspace_id === wsId);
+  const now = new Date();
+
+  // 7 days ago at 00:00:00 UTC
+  const sevenDaysAgo = new Date(now);
+  sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 6);
+  sevenDaysAgo.setUTCHours(0, 0, 0, 0);
+
+  const recentLogs = wsLogs.filter(l => {
+    if (!l.timestamp) return false;
+    return new Date(l.timestamp) >= sevenDaysAgo;
+  });
+
+  const spend_usd = recentLogs.reduce((sum, l) => sum + (Number(l.cost_usd) || 0), 0);
+  const requests_count = recentLogs.length;
+  const tokens_count = recentLogs.reduce((sum, l) => sum + (Number(l.total_tokens) || 0), 0);
+
+  const timeseries = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setUTCDate(d.getUTCDate() - i);
+    const dateStr = d.toISOString().slice(0, 10); // 'YYYY-MM-DD'
+    const dayLogs = wsLogs.filter(l => l.timestamp && l.timestamp.startsWith(dateStr));
+    const dayRequests = dayLogs.length;
+    const dayTokens = dayLogs.reduce((sum, l) => sum + (Number(l.total_tokens) || 0), 0);
+    const dayCost = dayLogs.reduce((sum, l) => sum + (Number(l.cost_usd) || 0), 0);
+
+    timeseries.push({
+      date: dateStr,
+      requests: dayRequests,
+      tokens: dayTokens,
+      cost_usd: Number(dayCost.toFixed(5)),
+    });
+  }
+
+  return {
+    thisWeek: {
+      spend_usd: Number(spend_usd.toFixed(4)),
+      requests_count,
+      tokens_count,
+      last_updated: now.toISOString(),
+    },
+    timeseries,
+    recentLogsCount: wsLogs.length,
+  };
+}
+
 export function getWorkspaceOverview(workspaceId, userEmail, userId) {
   const data = loadData();
   const ws = resolveUserWorkspace(data, userEmail, userId, workspaceId);
@@ -466,15 +517,16 @@ export function getWorkspaceOverview(workspaceId, userEmail, userId) {
     return true;
   });
   const logs = (data.logs || []).filter(l => l.workspace_id === wsId);
+  const activity = calculateWorkspaceActivityFromLogs(data.logs, wsId);
 
   return {
     workspace: ws,
-    usageThisWeek: data.thisWeekUsage || { spend_usd: 0, requests_count: 0, tokens_count: 0 },
+    usageThisWeek: activity.thisWeek,
     stats: {
       totalKeys: keys.length,
       activeKeys: keys.filter(k => k.status === 'active').length,
       totalRequests: logs.length,
-      totalSpend: (data.thisWeekUsage?.spend_usd || 0).toFixed(2),
+      totalSpend: activity.thisWeek.spend_usd.toFixed(2),
       budgetCap: data.guardrails?.monthly_budget_cap_usd || 250,
       profitMarginPct: data.profit_margin_pct || 20,
     },
@@ -486,10 +538,13 @@ export function getWorkspaceOverview(workspaceId, userEmail, userId) {
 
 export function getWorkspaceActivity(workspaceId, userEmail, userId) {
   const data = loadData();
+  const ws = resolveUserWorkspace(data, userEmail, userId, workspaceId);
+  const wsId = ws.id;
+  const activity = calculateWorkspaceActivityFromLogs(data.logs, wsId);
   return {
-    timeseries: data.activityTimeseries || [],
-    thisWeek: data.thisWeekUsage || { spend_usd: 0, requests_count: 0, tokens_count: 0 },
-    recentLogsCount: (data.logs || []).length,
+    timeseries: activity.timeseries,
+    thisWeek: activity.thisWeek,
+    recentLogsCount: activity.recentLogsCount,
   };
 }
 
@@ -578,6 +633,20 @@ export function deleteApiKey(keyId, userEmail, userId) {
   });
   saveData(data);
   return { success: true, deleted: data.apiKeys.length < before };
+}
+
+export function revokeApiKey(keyId, userEmail, userId) {
+  const data = loadData();
+  const normEmail = (userEmail || '').toLowerCase().trim();
+  const key = (data.apiKeys || []).find(k => k.id === keyId);
+  if (!key) throw new Error('API Key not found.');
+  if (normEmail && key.owner_email && key.owner_email.toLowerCase() !== normEmail) {
+    throw new Error('Permission denied: You do not own this API key.');
+  }
+  key.status = 'revoked';
+  key.revoked_at = new Date().toISOString();
+  saveData(data);
+  return key;
 }
 
 export function toggleApiKeyStatus(keyId, userEmail, userId) {
@@ -2284,8 +2353,7 @@ export function getCleanVendor(modelId) {
   if (prefix === 'qwen') return 'Qwen / Alibaba';
   if (prefix === 'allam-2-7b' || prefix === 'allam') return 'ALLaM';
   if (prefix === 'liquid') return 'Liquid AI';
-  if (prefix === 'fal-ai') return 'NetRoot Studio';
-  return prefix.charAt(0).toUpperCase() + prefix.slice(1);
+    return prefix.charAt(0).toUpperCase() + prefix.slice(1);
 }
 
 export function sanitizeUpstreamError(rawError, statusCode, modelName) {
@@ -2345,48 +2413,54 @@ export function sanitizeUpstreamError(rawError, statusCode, modelName) {
 export function getDeveloperGatewayModels(authHeader) {
   const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
   const data = loadData();
-  let allowed = [];
+  let matchedKey = null;
   if (token && token.startsWith('nr-live-')) {
     const hash = crypto.createHash('sha256').update(token).digest('hex');
-    const matchedKey = (data.apiKeys || []).find(k => k.key_hash === hash || k.secret === token);
-    if (matchedKey && Array.isArray(matchedKey.allowed_models) && matchedKey.allowed_models.length > 0) {
-      allowed = matchedKey.allowed_models;
-    }
+    matchedKey = (data.apiKeys || []).find(k => k.key_hash === hash || k.secret === token);
   }
 
+  // Read the full models catalog safely
+  let allModels = [];
+  try {
+    const cachePath = join(__dirname, 'modelsCache.json');
+    if (existsSync(cachePath)) {
+      const cache = JSON.parse(readFileSync(cachePath, 'utf8'));
+      if (Array.isArray(cache) && cache.length > 0) {
+        allModels = cache;
+      }
+    }
+  } catch (e) {
+    console.warn('[workspaceService] Error reading modelsCache.json:', e.message);
+  }
+
+  if (allModels.length === 0) {
+    allModels = getCachedModels();
+  }
+
+  const allowed = matchedKey?.allowed_models || [];
   let modelList = [];
-  if (allowed.length > 0) {
-    // Filter out retired models if user's key had old hardcoded values
-    modelList = allowed.filter(m => !m.includes('minimax-m3.1-flash:free'));
-    if (modelList.length === 0) {
-      modelList = ['openai/gpt-oss-20b', 'nvidia/nemotron-3.5-lightning:free'];
+
+  if (Array.isArray(allowed) && allowed.length > 0) {
+    const allowedLower = allowed.map(m => String(m || '').trim().toLowerCase());
+    const isFreeFleetPreset = allowedLower.some(m => m === 'free' || m === 'free-fleet' || m === ':free');
+
+    if (isFreeFleetPreset) {
+      // Free Fleet: return all active free models from catalog
+      modelList = allModels
+        .filter(m => m.id && (m.id.endsWith(':free') || m.is_free || (m.calculated_pricing?.prompt === 0 && m.calculated_pricing?.completion === 0)))
+        .map(m => m.id);
+    } else {
+      // Specific whitelisted models
+      modelList = allowed.filter(m => !m.includes('minimax-m3.1-flash:free'));
     }
   } else {
-    // Dynamically list active free models from cache + Groq fast native
-    try {
-      const cachePath = join(PROJECT_ROOT, 'server', 'modelsCache.json');
-      if (existsSync(cachePath)) {
-        const cache = JSON.parse(readFileSync(cachePath, 'utf8'));
-        const freeFromCache = cache
-          .filter(m => m.id && (m.id.endsWith(':free') || m.id === 'openrouter/free') && !m.id.includes('minimax-m3.1-flash'))
-          .map(m => m.id);
-        if (freeFromCache.length > 0) {
-          modelList = Array.from(new Set(['openai/gpt-oss-20b', ...freeFromCache]));
-        }
-      }
-    } catch (e) {
-      // ignore
-    }
+    // Empty allowed_models = "All Models" preset (default)!
+    // Return all models in the catalog (both free and paid)
+    modelList = allModels.map(m => m.id).filter(Boolean);
+  }
 
-    if (modelList.length === 0) {
-      modelList = [
-        'openai/gpt-oss-20b',
-        'nvidia/nemotron-3.5-lightning:free',
-        'google/gemma-4-26b-a4b-it:free',
-        'google/gemma-4-31b-it:free',
-        'openrouter/free',
-      ];
-    }
+  if (modelList.length === 0) {
+    modelList = ['openai/gpt-oss-20b', 'nvidia/nemotron-3.5-lightning:free'];
   }
 
   return {
@@ -2438,13 +2512,14 @@ export async function handleDeveloperGatewayChat({ req, res, body, authHeader })
   }
 
   if (matchedKey.status !== 'active') {
+    const isRevoked = matchedKey.status === 'revoked';
     return {
       status: 403,
       payload: {
         error: {
-          message: 'This NetRoot AI API key is currently disabled.',
+          message: isRevoked ? 'This NetRoot AI API key has been revoked and can no longer be used.' : 'This NetRoot AI API key is currently disabled.',
           type: 'invalid_request_error',
-          code: 'key_disabled',
+          code: isRevoked ? 'key_revoked' : 'key_disabled',
         },
       },
     };
@@ -2465,8 +2540,24 @@ export async function handleDeveloperGatewayChat({ req, res, body, authHeader })
   }
 
   // 1. Evaluate Workspace Intent Classifiers in strict priority order (#1 downwards)
-  let targetModel = body.model || 'liquid/lfm-2.5-2.6b:free';
-  let effectiveBody = { ...body };
+  let targetModel = body.model || 'liquid/lfm-3-1.7b:free';
+
+  // Smart Auto-Healing for retired/unlisted upstream models
+  const RETIRED_GATEWAY_FALLBACKS = {
+    'meta-llama/llama-3.1-8b-instruct:free': 'liquid/lfm-3-1.7b:free',
+    'meta-llama/llama-3.1-8b-instruct': 'meta-llama/llama-3.3-70b-instruct',
+    'meta-llama/llama-3-8b-instruct:free': 'liquid/lfm-3-1.7b:free',
+    'mistralai/mistral-7b-instruct:free': 'liquid/lfm-3-1.7b:free',
+    'google/gemma-7b-it:free': 'google/gemma-4-26b-a4b-it:free',
+    'qwen/qwen-2-7b-instruct:free': 'liquid/lfm-3-1.7b:free',
+  };
+
+  if (RETIRED_GATEWAY_FALLBACKS[targetModel]) {
+    console.log(`[gateway-fallback] Auto-healing retired model '${targetModel}' -> '${RETIRED_GATEWAY_FALLBACKS[targetModel]}'`);
+    targetModel = RETIRED_GATEWAY_FALLBACKS[targetModel];
+  }
+
+  let effectiveBody = { ...body, model: targetModel };
 
   // Extract prompt text from last user message or prompt field
   const userMessages = (body.messages || []).filter(m => m.role === 'user');
@@ -2532,16 +2623,42 @@ export async function handleDeveloperGatewayChat({ req, res, body, authHeader })
 
   // Check allowed models restriction on key
   if (matchedKey.allowed_models?.length > 0 && !matchedKey.allowed_models.includes(targetModel)) {
-    return {
-      status: 403,
-      payload: {
-        error: {
-          message: `Model ${targetModel} is not permitted for this API key.`,
-          type: 'invalid_request_error',
-          code: 'model_not_allowed',
+    const isFreePreset = matchedKey.allowed_models.some(m => m === 'free' || m === 'free-fleet' || m === ':free');
+    if (!isFreePreset || !isModelFree(targetModel)) {
+      return {
+        status: 403,
+        payload: {
+          error: {
+            message: `Model ${targetModel} is not permitted for this API key.`,
+            type: 'invalid_request_error',
+            code: 'model_not_allowed',
+          },
         },
-      },
-    };
+      };
+    }
+  }
+
+  // Frontier Paid Model Gating: If the model is not free, verify prepaid credits or Pro tier
+  if (!isModelFree(targetModel)) {
+    if (matchedKey.owner_email) {
+      try {
+        const wallet = await getUserWallet(matchedKey.owner_email, matchedKey.user_id);
+        if ((wallet?.balance || 0) <= 0) {
+          return {
+            status: 403,
+            payload: {
+              error: {
+                message: `Model '${targetModel}' requires a Pro subscription or prepaid model usage credits. Free accounts can use all 20+ Free Fleet models at $0.00.`,
+                type: 'insufficient_quota',
+                code: 'pro_subscription_required',
+              },
+            },
+          };
+        }
+      } catch (err) {
+        console.warn('[gateway] wallet check error:', err.message);
+      }
+    }
   }
 
   // Check and apply System Presets if preset_id is passed in body or header

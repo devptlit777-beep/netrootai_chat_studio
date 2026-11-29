@@ -14,7 +14,15 @@ import {
   Terminal,
   CreditCard,
   Globe,
+  BookOpen,
 } from 'lucide-react';
+
+const STUDIO_ITEMS = [
+  { to: '/video-studio', label: 'Video Studio', icon: Film },
+  { to: '/showcase/image', label: 'Image Studio', icon: ImageIcon },
+  { to: '/showcase/ppt', label: 'PPT Studio', icon: Presentation },
+  { to: '/chat', label: 'Trial Chat', icon: MessageSquare },
+];
 
 export default function LandingNav() {
   const { user } = useAuth();
@@ -32,17 +40,39 @@ export default function LandingNav() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setStudiosOpen(false);
+  }, [location.pathname]);
+
+  const isStudioActive =
+    location.pathname.startsWith('/showcase/') ||
+    location.pathname === '/video-studio' ||
+    location.pathname === '/image-studio' ||
+    location.pathname === '/ppt-studio' ||
+    location.pathname === '/chat' ||
+    location.pathname === '/trial-chat';
+
+  const isDocsActive = location.pathname === '/docs' || location.pathname === '/help';
+  const isAboutActive = location.pathname === '/about-us' || location.pathname === '/about';
+
+  const navLinkClass = (active) =>
+    `relative py-1.5 text-xs sm:text-sm transition-colors ${
+      active
+        ? 'text-white font-semibold after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-[2px] after:rounded-full after:bg-blue-500'
+        : 'text-slate-300 font-medium hover:text-white'
+    }`;
+
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-[#070709]/90 backdrop-blur-xl border-b border-white/[0.08] shadow-lg shadow-black/60 py-3.5'
-          : 'bg-[#070709]/30 backdrop-blur-md border-b border-white/[0.04] py-4'
-      }`}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
+        ? 'bg-[#070709]/90 backdrop-blur-xl border-b border-white/[0.08] shadow-lg shadow-black/60 py-3.5'
+        : 'bg-[#070709]/35 backdrop-blur-md border-b border-white/[0.04] py-4'
+        }`}
     >
       <div className="w-full px-4 sm:px-8 lg:px-12 flex items-center justify-between">
-        {/* ── Brand Logo: Clean Single Line (No PRO tag, No Subtitle) ── */}
-        <Link to="/" className="flex items-center gap-2.5 group">
+        {/* ── Brand Logo ── */}
+        <Link to="/" className="flex items-center gap-2.5 group shrink-0">
           <div className="relative w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 p-[1.5px] shadow-sm shadow-blue-500/20 group-hover:border-blue-400/50 transition-all shrink-0">
             <div className="w-full h-full bg-[#090b12] rounded-[10px] flex items-center justify-center p-1.5 overflow-hidden">
               <img
@@ -53,127 +83,82 @@ export default function LandingNav() {
             </div>
           </div>
           <span className="font-extrabold text-lg tracking-tight text-white flex items-center">
-            NetRoot&nbsp;<span className="text-blue-500">AI</span>&nbsp;<span className="text-slate-200 font-semibold text-base">ChatBix</span>
+            NetRoot&nbsp;<span className="text-blue-500">AI</span>&nbsp;
+            <span className="text-slate-200 font-semibold text-base">ChatBix</span>
           </span>
         </Link>
 
-        {/* ── Desktop Navigation: Clean, Open & Unboxed (No Capsule, No Clutter) ── */}
-        <nav className="hidden lg:flex items-center gap-8 xl:gap-10 text-xs sm:text-sm font-medium">
+        {/* ── Desktop Navigation: Clean, Open & Unboxed ── */}
+        <nav className="hidden lg:flex items-center gap-8 xl:gap-10">
           {/* Studios Dropdown */}
-          <div className="relative" onMouseLeave={() => setStudiosOpen(false)}>
+          <div
+            className="relative"
+            onMouseEnter={() => setStudiosOpen(true)}
+            onMouseLeave={() => setStudiosOpen(false)}
+          >
             <button
-              onMouseEnter={() => setStudiosOpen(true)}
-              onClick={() => setStudiosOpen(!studiosOpen)}
-              className={`flex items-center gap-1.5 py-1.5 transition-colors cursor-pointer ${
-                location.pathname.startsWith('/showcase/') || location.pathname === '/video-studio' || location.pathname === '/image-studio' || location.pathname === '/ppt-studio'
-                  ? 'text-white font-semibold'
-                  : 'text-slate-300 hover:text-white'
-              }`}
+              type="button"
+              onClick={() => setStudiosOpen((prev) => !prev)}
+              className={`flex items-center gap-1.5 cursor-pointer ${navLinkClass(isStudioActive)}`}
             >
               <span>Studios</span>
               <ChevronDown
-                className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                  studiosOpen ? 'rotate-180 text-white' : ''
-                }`}
+                className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${studiosOpen ? 'rotate-180 text-white' : ''
+                  }`}
               />
             </button>
 
             {studiosOpen && (
-              <div className="absolute top-full left-0 mt-2 w-60 p-1.5 rounded-2xl bg-[#0c0f18] border border-white/10 shadow-2xl shadow-black z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                <Link
-                  to="/video-studio"
-                  onClick={() => setStudiosOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.06] text-slate-200 hover:text-white transition-colors group"
-                >
-                  <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
-                    <Film className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-semibold">Video Studio</span>
-                </Link>
-
-                <Link
-                  to="/showcase/image"
-                  onClick={() => setStudiosOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.06] text-slate-200 hover:text-white transition-colors group"
-                >
-                  <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
-                    <ImageIcon className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-semibold">Image Studio</span>
-                </Link>
-
-                <Link
-                  to="/showcase/ppt"
-                  onClick={() => setStudiosOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.06] text-slate-200 hover:text-white transition-colors group"
-                >
-                  <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
-                    <Presentation className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-semibold">PPT Studio</span>
-                </Link>
-
-                <Link
-                  to="/chat"
-                  onClick={() => setStudiosOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.06] text-slate-200 hover:text-white transition-colors group"
-                >
-                  <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
-                    <MessageSquare className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-semibold">Trial Chat</span>
-                </Link>
+              <div className="absolute top-full left-0 pt-2.5 z-50">
+                <div className="w-48 p-1.5 rounded-xl bg-[#0c0f18]/95 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/80 animate-in fade-in slide-in-from-top-1 duration-150">
+                  {STUDIO_ITEMS.map(({ to, label, icon: Icon }) => {
+                    const active = location.pathname === to;
+                    return (
+                      <Link
+                        key={to}
+                        to={to}
+                        onClick={() => setStudiosOpen(false)}
+                        className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors ${active
+                          ? 'bg-white/[0.08] text-white font-semibold'
+                          : 'text-slate-300 font-medium hover:text-white hover:bg-white/[0.06]'
+                          }`}
+                      >
+                        <Icon
+                          className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-blue-400' : 'text-slate-400'
+                            }`}
+                        />
+                        <span>{label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
 
-          <NavLink
-            to="/models"
-            className={({ isActive }) =>
-              `py-1.5 transition-colors ${
-                isActive ? 'text-white font-semibold' : 'text-slate-300 hover:text-white'
-              }`
-            }
-          >
-            Models Fleet
+          <NavLink to="/models" className={({ isActive }) => navLinkClass(isActive)}>
+            Models
           </NavLink>
 
-          <NavLink
-            to="/developers"
-            className={({ isActive }) =>
-              `py-1.5 transition-colors ${
-                isActive ? 'text-white font-semibold' : 'text-slate-300 hover:text-white'
-              }`
-            }
-          >
+          <NavLink to="/pricing" className={({ isActive }) => navLinkClass(isActive)}>
+            Pricing
+          </NavLink>
+
+          <NavLink to="/docs" className={() => navLinkClass(isDocsActive)}>
+            Docs
+          </NavLink>
+
+          <NavLink to="/developers" className={({ isActive }) => navLinkClass(isActive)}>
             Developer API
           </NavLink>
 
-          <NavLink
-            to="/pricing"
-            className={({ isActive }) =>
-              `py-1.5 transition-colors ${
-                isActive ? 'text-white font-semibold' : 'text-slate-300 hover:text-white'
-              }`
-            }
-          >
-            Pricing & Wallet
-          </NavLink>
-
-          <NavLink
-            to="/about-us"
-            className={({ isActive }) =>
-              `py-1.5 transition-colors ${
-                isActive ? 'text-white font-semibold' : 'text-slate-300 hover:text-white'
-              }`
-            }
-          >
+          <NavLink to="/about-us" className={() => navLinkClass(isAboutActive)}>
             About Us
           </NavLink>
         </nav>
 
-        {/* ── Action CTAs: Clean & Symmetrical ── */}
-        <div className="hidden lg:flex items-center gap-4">
+        {/* ── Action CTAs ── */}
+        <div className="hidden lg:flex items-center gap-4 shrink-0">
           {user ? (
             <Link
               to="/dashboard"
@@ -192,10 +177,10 @@ export default function LandingNav() {
               </Link>
 
               <Link
-                to="/login"
+                to="/chat"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 shadow-sm shadow-blue-500/20 transition-all hover:scale-[1.01] active:scale-[0.99]"
               >
-                <span>Launch Studio Free</span>
+                <span>Try Chat Free</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </>
@@ -213,10 +198,10 @@ export default function LandingNav() {
             </Link>
           ) : (
             <Link
-              to="/login"
+              to="/chat"
               className="text-xs font-bold px-3 py-1.5 rounded-lg bg-blue-600 text-white shadow-sm"
             >
-              Launch Free
+              Try Free
             </Link>
           )}
           <button
@@ -231,7 +216,7 @@ export default function LandingNav() {
 
       {/* ── Mobile Dropdown Drawer ── */}
       {mobileMenuOpen && (
-        <div className="lg:hidden mx-4 mt-3 p-4 rounded-2xl glass-panel border border-white/10 space-y-3 animate-in fade-in slide-in-from-top-4 bg-[#0c0f18]/95 backdrop-blur-xl shadow-2xl">
+        <div className="lg:hidden mx-4 mt-3 p-4 rounded-2xl glass-panel border border-white/10 space-y-2 animate-in fade-in slide-in-from-top-4 bg-[#0c0f18]/95 backdrop-blur-xl shadow-2xl">
           <Link
             to="/chat"
             onClick={() => setMobileMenuOpen(false)}
@@ -251,7 +236,7 @@ export default function LandingNav() {
           >
             <span className="flex items-center gap-2">
               <Film className="w-4 h-4 text-blue-400" />
-              Video Studio (Full HD Cinema)
+              Video Studio
             </span>
             <ArrowRight className="w-4 h-4 text-slate-500" />
           </Link>
@@ -263,7 +248,7 @@ export default function LandingNav() {
           >
             <span className="flex items-center gap-2">
               <ImageIcon className="w-4 h-4 text-blue-400" />
-              Image Studio (High Resolution)
+              Image Studio
             </span>
             <ArrowRight className="w-4 h-4 text-slate-500" />
           </Link>
@@ -275,7 +260,7 @@ export default function LandingNav() {
           >
             <span className="flex items-center gap-2">
               <Presentation className="w-4 h-4 text-blue-400" />
-              PPT Studio (Slide Decks)
+              PPT Studio
             </span>
             <ArrowRight className="w-4 h-4 text-slate-500" />
           </Link>
@@ -287,19 +272,7 @@ export default function LandingNav() {
           >
             <span className="flex items-center gap-2">
               <Cpu className="w-4 h-4 text-blue-400" />
-              Models Fleet (470+)
-            </span>
-            <ArrowRight className="w-4 h-4 text-slate-500" />
-          </Link>
-
-          <Link
-            to="/developers"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 text-sm text-slate-200"
-          >
-            <span className="flex items-center gap-2">
-              <Terminal className="w-4 h-4 text-blue-400" />
-              Developer API Gateway
+              Models Fleet (500+)
             </span>
             <ArrowRight className="w-4 h-4 text-slate-500" />
           </Link>
@@ -311,7 +284,31 @@ export default function LandingNav() {
           >
             <span className="flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-blue-400" />
-              Pricing & Wallet
+              Pricing &amp; Wallet
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-500" />
+          </Link>
+
+          <Link
+            to="/docs"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 text-sm text-slate-200"
+          >
+            <span className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-blue-400" />
+              Documentation
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-500" />
+          </Link>
+
+          <Link
+            to="/developers"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 text-sm text-slate-200"
+          >
+            <span className="flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-blue-400" />
+              Developer API
             </span>
             <ArrowRight className="w-4 h-4 text-slate-500" />
           </Link>
@@ -323,7 +320,7 @@ export default function LandingNav() {
           >
             <span className="flex items-center gap-2">
               <Globe className="w-4 h-4 text-blue-400" />
-              About Us (NetRoot.AI)
+              About Us
             </span>
             <ArrowRight className="w-4 h-4 text-slate-500" />
           </Link>
@@ -348,11 +345,11 @@ export default function LandingNav() {
                   Sign In
                 </Link>
                 <Link
-                  to="/login"
+                  to="/chat"
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-1/2 py-2.5 text-center text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-500 text-white"
                 >
-                  Get Started
+                  Try Chat Free
                 </Link>
               </>
             )}

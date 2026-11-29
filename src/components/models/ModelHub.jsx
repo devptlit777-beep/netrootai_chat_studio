@@ -27,7 +27,6 @@ import API_BASE from '../../lib/api';
 import { usePlan } from '../../contexts/PlanContext';
 import ModelDetailModal from './ModelDetailModal';
 import ProUpgradeModal from './ProUpgradeModal';
-import FalMediaModal from './FalMediaModal';
 import CatalogSidebar from './CatalogSidebar';
 import { getModelBenchmarks } from '../../lib/modelBenchmarks';
 import { getFullModelDescription, getModelSummary } from '../../lib/modelDescriptions';
@@ -48,18 +47,31 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
   const [sortBy, setSortBy] = useState('popular');
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [modalModel, setModalModel] = useState(null);
-  const [falModalModel, setFalModalModel] = useState(null);
-  const [upgradeModel, setUpgradeModel] = useState(null);
+    const [upgradeModel, setUpgradeModel] = useState(null);
   const [guardrails, setGuardrails] = useState({ blocked_providers: [], disallowed_models: [] });
 
   const isFreeModel = m => {
-    if (!m) return true;
+    if (!m) return false;
     const id = typeof m === 'string' ? m : m.id;
+    const hasAnyCost = (
+      (m?.calculated_pricing?.prompt || 0) > 0 ||
+      (m?.calculated_pricing?.completion || 0) > 0 ||
+      (m?.calculated_pricing?.image || 0) > 0 ||
+      (m?.calculated_pricing?.video || 0) > 0 ||
+      (m?.calculated_pricing?.audio || 0) > 0 ||
+      (m?.calculated_pricing?.request || 0) > 0 ||
+      (m?.base_pricing?.prompt || 0) > 0 ||
+      (m?.base_pricing?.completion || 0) > 0 ||
+      (m?.base_pricing?.image || 0) > 0 ||
+      (m?.base_pricing?.video || 0) > 0 ||
+      (m?.base_pricing?.audio || 0) > 0 ||
+      (m?.base_pricing?.request || 0) > 0
+    );
+    if (hasAnyCost) return false;
     if (m?.is_free) return true;
     if (id?.endsWith(':free') || id?.includes(':free')) return true;
-    const freeAllowed = ['openai/gpt-oss-20b', 'allam-2-7b', 'qwen/qwen3.8-27b', 'ppt-studio', 'fal-ai/flux/schnell', 'fal-ai/f5-tts', 'fal-ai/whisper', 'fal-ai/cogvideox-5b'];
+    const freeAllowed = ['allam-2-7b'];
     if (freeAllowed.includes(id)) return true;
-    if (m?.calculated_pricing?.prompt === 0 && m?.calculated_pricing?.completion === 0 && !m?.calculated_pricing?.image) return true;
     return false;
   };
 
@@ -76,6 +88,7 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
   const isGenerativeVideo = m => {
     if (!m) return false;
     if (m.media_category === 'video') return true;
+    if (m.media_category === 'image' || m.media_category === 'audio') return false;
     const outs = Array.isArray(m.output_modalities) ? m.output_modalities : [];
     if (outs.includes('video')) return true;
     const id = (m.id || '').toLowerCase();
@@ -92,10 +105,12 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
 
   const isGenerativeImage = m => {
     if (!m) return false;
+    if (m.media_category === 'video' || m.media_category === 'audio') return false;
     if (m.media_category === 'image') return true;
     const outs = Array.isArray(m.output_modalities) ? m.output_modalities : [];
     if (outs.includes('image')) return true;
     const id = (m.id || '').toLowerCase();
+    if (id.includes('video')) return false;
     return (
       id.includes('flux') ||
       id.includes('recraft') ||
@@ -110,6 +125,7 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
 
   const isGenerativeAudio = m => {
     if (!m) return false;
+    if (m.media_category === 'video' || m.media_category === 'image') return false;
     if (m.media_category === 'audio') return true;
     const outs = Array.isArray(m.output_modalities) ? m.output_modalities : [];
     if (outs.includes('speech') || outs.includes('audio')) return true;
@@ -121,6 +137,16 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
       id.includes('lyria') ||
       id.includes('audio')
     );
+  };
+
+  const isEmbeddingModel = m => {
+    if (!m) return false;
+    if (m.media_category === 'embedding') return true;
+    const outs = Array.isArray(m.output_modalities) ? m.output_modalities : [];
+    const mods = Array.isArray(m.modalities) ? m.modalities : [];
+    if (outs.includes('embeddings') || mods.includes('embeddings')) return true;
+    const id = (m.id || '').toLowerCase();
+    return id.includes('embed') || id.includes('rerank');
   };
 
   const isGenerativeMedia = m => {
@@ -244,10 +270,11 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
 
   const counts = {
     all: allowedModels.length,
-    chat: allowedModels.filter(m => !isGenerativeMedia(m)).length,
+    chat: allowedModels.filter(m => !isGenerativeMedia(m) && !isEmbeddingModel(m)).length,
     image_gen: allowedModels.filter(isGenerativeImage).length,
     video: allowedModels.filter(isGenerativeVideo).length,
     audio: allowedModels.filter(isGenerativeAudio).length,
+    embedding: allowedModels.filter(isEmbeddingModel).length,
     code: allowedModels.filter(isCode).length,
     vision: allowedModels.filter(isMultimodal).length,
     fast: allowedModels.filter(isFast).length,
@@ -287,10 +314,11 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
       return m.is_free || isFreeModel(m);
     }
     if (selectedModality === 'free') return m.is_free || isFreeModel(m);
-    if (selectedModality === 'chat') return !isGenerativeMedia(m);
+    if (selectedModality === 'chat') return !isGenerativeMedia(m) && !isEmbeddingModel(m);
     if (selectedModality === 'image_gen') return isGenerativeImage(m);
     if (selectedModality === 'video') return isGenerativeVideo(m);
     if (selectedModality === 'audio') return isGenerativeAudio(m);
+    if (selectedModality === 'embedding') return isEmbeddingModel(m);
     if (selectedModality === 'vision') return isMultimodal(m);
     if (selectedModality === 'code') return isCode(m);
     if (selectedModality === 'fast') return isFast(m);
@@ -447,6 +475,8 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
                     ? '🎬 Video Gen'
                     : selectedModality === 'audio'
                     ? '🎙️ Audio Studio'
+                    : selectedModality === 'embedding'
+                    ? '🧬 Embeddings & Vectors'
                     : selectedModality.toUpperCase()}
                 </span>
                 {selectedProvider !== 'all' && (
@@ -501,9 +531,28 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
                   : `${Math.round(m.context_length / 1000)}k`
                 : '—';
 
-              const imageRate = m.calculated_pricing?.image
-                ? Number(m.calculated_pricing.image).toFixed(3)
-                : (isGenerativeVideo(m) ? '0.250' : isGenerativeAudio(m) ? '0.050' : '0.040');
+              const mediaRateStr = (() => {
+                if (isGenerativeVideo(m)) {
+                  const v = Number(m.calculated_pricing?.video || 0.12);
+                  return `$${v.toFixed(2)} / sec`;
+                }
+                if (isGenerativeAudio(m)) {
+                  if (m.is_free) return 'Free Music';
+                  const a = Number(m.calculated_pricing?.audio || 0);
+                  if (a >= 0.001) return `$${a.toFixed(3)} / req`;
+                  if (m.calculated_pricing?.prompt > 0 || m.calculated_pricing?.completion > 0) {
+                    return `$${promptRate} / 1M tok`;
+                  }
+                  return `$${(a || 0.006).toFixed(3)} / req`;
+                }
+                if (m.is_free) return 'Free Image';
+                const img = Number(m.calculated_pricing?.image || 0);
+                if (img >= 0.001) return `$${img.toFixed(3)} / image`;
+                if (m.calculated_pricing?.prompt > 0 || m.calculated_pricing?.completion > 0) {
+                  return `$${promptRate} / 1M tok`;
+                }
+                return `$${(0.04 * (1 + (m.calculated_pricing?.margin_percentage || 20) / 100)).toFixed(3)} / image`;
+              })();
 
               return (
                 <div
@@ -574,6 +623,11 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
                           🎙️ Audio Studio
                         </span>
                       )}
+                      {isEmbeddingModel(m) && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/20">
+                          🧬 Embeddings
+                        </span>
+                      )}
                       {isMultimodal(m) && (
                         <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/20">
                           👁️ Multimodal
@@ -618,12 +672,12 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
 
                       <div className="text-right">
                         <span className="text-[10px] text-gray-500 uppercase tracking-wider block">
-                          {isGenerativeMedia(m) ? 'Rate / Generation' : 'Pricing (1M Tokens)'}
+                          {isGenerativeMedia(m) ? 'Estimated Rate' : 'Pricing (1M Tokens)'}
                         </span>
                         {m.is_free ? (
                           <span className="font-mono font-bold text-emerald-400">100% Free</span>
-                        ) : isGenerativeMedia(m) && imageRate ? (
-                          <span className="font-mono font-semibold text-gray-300">${imageRate} / req</span>
+                        ) : isGenerativeMedia(m) ? (
+                          <span className="font-mono font-semibold text-gray-300">{mediaRateStr}</span>
                         ) : (
                           <span className="font-mono font-semibold text-gray-300">
                             ${promptRate} <span className="text-gray-500 font-normal">/</span> ${compRate}
@@ -638,11 +692,7 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (m.id.startsWith('fal-ai/')) {
-                              setFalModalModel(m);
-                            } else {
-                              startChat(m);
-                            }
+                            startChat(m);
                           }}
                           className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-md ${
                             isGenerativeVideo(m)
@@ -769,12 +819,7 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
         }}
       />
 
-      {/* ── Fal.ai Media Studio Modal (Image, Video, Audio) ── */}
-      <FalMediaModal
-        model={falModalModel}
-        darkMode={darkMode}
-        onClose={() => setFalModalModel(null)}
-      />
+
     </div>
   );
 }

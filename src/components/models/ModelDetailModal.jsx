@@ -32,7 +32,6 @@ import {
 } from 'lucide-react';
 import { usePlan } from '../../contexts/PlanContext';
 import ProUpgradeModal from './ProUpgradeModal';
-import FalMediaModal from './FalMediaModal';
 import { getFullModelDescription } from '../../lib/modelDescriptions';
 import { getModelBenchmarks } from '../../lib/modelBenchmarks';
 import ProviderLogo from '../common/ProviderLogo';
@@ -55,8 +54,7 @@ export default function ModelDetailModal({
   const [copiedCurl, setCopiedCurl] = useState(false);
   const [calculatorWords, setCalculatorWords] = useState(10000);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [showMediaStudio, setShowMediaStudio] = useState(false);
-
+  
   // Close on Escape key
   useEffect(() => {
     function handleKeyDown(e) {
@@ -109,13 +107,32 @@ export default function ModelDetailModal({
   const estimatedPages = Math.round(ctxNumber / 400).toLocaleString();
 
   // Media & Capability Detection
-  const isGenerativeVideo = model.media_category === 'video' || model.id?.startsWith('fal-ai/kling') || model.id?.startsWith('fal-ai/luma-dream-machine') || model.id?.startsWith('fal-ai/minimax-video') || model.id?.startsWith('fal-ai/cogvideox');
-  const isGenerativeImage = model.media_category === 'image' || model.id?.startsWith('fal-ai/flux') || model.id?.startsWith('fal-ai/recraft') || model.id?.startsWith('fal-ai/stable-diffusion-3.5');
-  const isGenerativeAudio = model.media_category === 'audio' || model.id?.startsWith('fal-ai/f5-tts') || model.id?.startsWith('fal-ai/stable-audio') || model.id?.startsWith('fal-ai/whisper');
+  const isGenerativeVideo = model.media_category === 'video';
+  const isGenerativeImage = model.media_category === 'image';
+  const isGenerativeAudio = model.media_category === 'audio';
   const isMediaModel = isGenerativeVideo || isGenerativeImage || isGenerativeAudio;
-  const mediaGenCost = model.calculated_pricing?.image
-    ? Number(model.calculated_pricing.image).toFixed(4)
-    : isGenerativeVideo ? '0.2500' : isGenerativeAudio ? '0.0500' : '0.0400';
+  const mediaGenCost = (() => {
+    if (isGenerativeVideo) {
+      const v = Number(model.calculated_pricing?.video || 0.12);
+      return { cost: `$${v.toFixed(2)}`, unit: 'sec of video' };
+    }
+    if (isGenerativeAudio) {
+      if (model.is_free) return { cost: '$0.00', unit: 'free music generation' };
+      const a = Number(model.calculated_pricing?.audio || 0);
+      if (a >= 0.001) return { cost: `$${a.toFixed(3)}`, unit: 'synthesis / track' };
+      if (model.calculated_pricing?.prompt > 0 || model.calculated_pricing?.completion > 0) {
+        return { cost: `$${promptRatePer1M}`, unit: 'per 1M input tokens' };
+      }
+      return { cost: '$0.006', unit: 'synthesis / track' };
+    }
+    if (model.is_free) return { cost: '$0.00', unit: 'free image generation' };
+    const img = Number(model.calculated_pricing?.image || 0);
+    if (img >= 0.001) return { cost: `$${img.toFixed(3)}`, unit: 'generated image' };
+    if (model.calculated_pricing?.prompt > 0 || model.calculated_pricing?.completion > 0) {
+      return { cost: `$${promptRatePer1M}`, unit: 'per 1M input tokens' };
+    }
+    return { cost: '$0.040', unit: 'generated image' };
+  })();
 
   // Authentic Benchmarks
   const benchmarks = getModelBenchmarks(model);
@@ -448,7 +465,7 @@ export default function ModelDetailModal({
                             {isGenerativeVideo ? 'Video Generation Rate' : isGenerativeAudio ? 'Audio & Speech Rate' : 'Image Generation Rate'}
                           </div>
                           <div className={`text-2xl font-bold font-mono mt-1 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                            ${mediaGenCost} <span className="text-xs text-gray-400 font-normal">/ {isGenerativeVideo ? 'video clip' : isGenerativeAudio ? 'synthesis' : 'generated image'}</span>
+                            {mediaGenCost.cost} <span className="text-xs text-gray-400 font-normal">/ {mediaGenCost.unit}</span>
                           </div>
                           <div className="text-[10px] text-gray-400 mt-1">
                             Flat compute cost per completed generation run on dedicated high-speed GPU clusters.
@@ -542,14 +559,14 @@ export default function ModelDetailModal({
                         ) : (
                           <>
                             <Lock className="w-4 h-4 text-amber-400" />
-                            Frontier Model — Requires Netroot Pro ($19/mo)
+                            Frontier Model — Requires Netroot Pro ($20/mo)
                           </>
                         )}
                       </h4>
                       <p className="text-xs text-gray-300 mt-1">
                         {isPro
-                          ? 'Your Pro plan gives you unmetered access to this model, 460+ catalog models, and 100k daily tokens.'
-                          : 'Subscribe to Netroot Pro to unlock this model, all 460+ catalog models, 100k daily tokens, and FLUX image generation.'}
+                          ? 'Your Pro plan gives you unmetered access to this model, 520+ catalog models, and 100k daily tokens.'
+                          : 'Subscribe to Netroot Pro to unlock this model, all 520+ catalog models, 100k daily tokens, and generative media tools.'}
                       </p>
                     </div>
                     {isPro ? (
@@ -560,8 +577,8 @@ export default function ModelDetailModal({
                         }}
                         className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-all shadow-lg shadow-emerald-500/20 whitespace-nowrap self-start sm:self-auto flex items-center gap-1.5"
                       >
-                        <MessageSquare className="w-4 h-4" />
-                        Chat in Studio
+                        {isGenerativeVideo ? <Film className="w-4 h-4" /> : isGenerativeAudio ? <Volume2 className="w-4 h-4" /> : isGenerativeImage ? <Sparkles className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
+                        {isGenerativeVideo ? 'Video Studio' : isGenerativeAudio ? 'Audio Studio' : isGenerativeImage ? 'Image Studio' : 'Chat in Studio'}
                       </button>
                     ) : (
                       <button
@@ -569,7 +586,7 @@ export default function ModelDetailModal({
                         className="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white transition-all shadow-lg shadow-indigo-500/25 whitespace-nowrap self-start sm:self-auto flex items-center gap-1.5"
                       >
                         <Zap className="w-4 h-4" />
-                        Unlock with Pro ($19/mo)
+                        Unlock with Pro ($20/mo)
                       </button>
                     )}
                   </div>
@@ -733,10 +750,18 @@ export default function ModelDetailModal({
                       navigate(`/dashboard?model=${encodeURIComponent(model.id)}`);
                       onClose();
                     }}
-                    className="py-2.5 px-4 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5"
+                    className={`py-2.5 px-4 rounded-xl text-xs font-bold text-white transition-all shadow-md flex items-center gap-1.5 ${
+                      isGenerativeVideo
+                        ? 'bg-purple-600 hover:bg-purple-500 shadow-purple-500/20'
+                        : isGenerativeAudio
+                        ? 'bg-amber-600 hover:bg-amber-500 shadow-amber-500/20'
+                        : isGenerativeImage
+                        ? 'bg-pink-600 hover:bg-pink-500 shadow-pink-500/20'
+                        : 'bg-blue-600 hover:bg-blue-500 shadow-blue-500/20'
+                    }`}
                   >
-                    <MessageSquare className="w-4 h-4" />
-                    Start Chat
+                    {isGenerativeVideo ? <Film className="w-4 h-4" /> : isGenerativeAudio ? <Volume2 className="w-4 h-4" /> : isGenerativeImage ? <Sparkles className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
+                    {isGenerativeVideo ? 'Open Video Studio' : isGenerativeAudio ? 'Open Audio Studio' : isGenerativeImage ? 'Open Image Studio' : 'Start Chat'}
                   </button>
                 </>
               ) : isPro ? (
@@ -750,10 +775,18 @@ export default function ModelDetailModal({
                       navigate(`/dashboard?model=${encodeURIComponent(model.id)}`);
                       onClose();
                     }}
-                    className="py-2.5 px-4 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5"
+                    className={`py-2.5 px-4 rounded-xl text-xs font-bold text-white transition-all shadow-md flex items-center gap-1.5 ${
+                      isGenerativeVideo
+                        ? 'bg-purple-600 hover:bg-purple-500 shadow-purple-500/20'
+                        : isGenerativeAudio
+                        ? 'bg-amber-600 hover:bg-amber-500 shadow-amber-500/20'
+                        : isGenerativeImage
+                        ? 'bg-pink-600 hover:bg-pink-500 shadow-pink-500/20'
+                        : 'bg-blue-600 hover:bg-blue-500 shadow-blue-500/20'
+                    }`}
                   >
-                    <MessageSquare className="w-4 h-4" />
-                    Start Chat
+                    {isGenerativeVideo ? <Film className="w-4 h-4" /> : isGenerativeAudio ? <Volume2 className="w-4 h-4" /> : isGenerativeImage ? <Sparkles className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
+                    {isGenerativeVideo ? 'Open Video Studio' : isGenerativeAudio ? 'Open Audio Studio' : isGenerativeImage ? 'Open Image Studio' : 'Start Chat'}
                   </button>
                 </>
               ) : (
@@ -773,7 +806,7 @@ export default function ModelDetailModal({
                     className="py-2.5 px-4 sm:px-5 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white transition-all shadow-lg shadow-indigo-500/25 flex items-center gap-1.5"
                   >
                     <Lock className="w-4 h-4" />
-                    Unlock with Pro ($19/mo)
+                    Unlock with Pro ($20/mo)
                   </button>
                 </>
               )}
@@ -782,14 +815,7 @@ export default function ModelDetailModal({
         </div>
       </div>
 
-      {/* ── Fal.ai Media Studio Modal ── */}
-      {showMediaStudio && (
-        <FalMediaModal
-          model={model}
-          darkMode={darkMode}
-          onClose={() => setShowMediaStudio(false)}
-        />
-      )}
+      
 
       {/* ── Netroot Pro Upgrade Modal (Stripe Checkout) ── */}
       <ProUpgradeModal

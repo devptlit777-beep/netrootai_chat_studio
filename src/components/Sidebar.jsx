@@ -26,10 +26,10 @@ const navItems = [
   { icon: Home, path: "/dashboard", label: "Home" },
   { icon: Cpu, path: "/app/models", label: "AI Models & Compare" },
   { icon: LayoutGrid, path: "/workspace", label: "Developer Workspace" },
-  { icon: MessageSquare, path: "/threads", label: "Threads" },
-  { icon: History, path: "/history", label: "History" },
-  { icon: FolderOpen, path: "/files", label: "Files" },
-  { icon: Share2, path: "/shared", label: "Shared" },
+  // { icon: MessageSquare, path: "/threads", label: "Threads" },
+  // { icon: History, path: "/history", label: "History" },
+  // { icon: FolderOpen, path: "/files", label: "Files" },
+  // { icon: Share2, path: "/shared", label: "Shared" },
   { icon: Database, path: "/plugins", label: "Plugins" },
   { icon: Sparkles, path: "/image-studio", label: "Image Studio" },
   { icon: Wand2, path: "/edit-studio", label: "AI Workflow Edit Studio" },
@@ -51,6 +51,8 @@ export default function Sidebar() {
   const { theme } = useTheme();
   const { accessExpired, featureAccess, plan } = usePlan();
   const canUse = feature => {
+    // Core developer tools and models are permanently accessible to all users (Free, Pro, Enterprise)
+    if (feature === 'project-settings' || feature === 'models' || feature === 'threads') return true;
     return !accessExpired || Boolean(featureAccess?.[feature]);
   };
   const featureByPath = {
@@ -142,7 +144,7 @@ export default function Sidebar() {
           <HelpCircle className="w-5 h-5" />
         </button>
 
-        {canUse("project-settings") && <button
+        <button
           onClick={() => navigate("/workspace?tab=billing")}
           title={t("sidebar.projectSettings") || "Workspace & Settings"}
           aria-label={t("sidebar.projectSettings") || "Workspace & Settings"}
@@ -156,7 +158,7 @@ export default function Sidebar() {
             }`}
         >
           <Settings className="w-5 h-5" />
-        </button>}
+        </button>
 
         <img
           key={avatarUrl}

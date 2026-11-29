@@ -1,4 +1,4 @@
-const MODEL_ALIASES = {
+﻿const MODEL_ALIASES = {
     'qwen/qwen3.6-27b': 'qwen/qwen3.8-27b',
 };
 
@@ -81,7 +81,7 @@ function canUseModel(plan, model, cachedModels = []) {
             return true;
         }
     }
-    // Pro and Enterprise have access to all 470+ frontier and open-source models
+    // Pro and Enterprise have access to all 500+ frontier and open-source models
     if (normPlan === 'pro' || normPlan === 'enterprise') {
         return true;
     }

@@ -142,7 +142,7 @@ export default function ProUpgradeModal({
             </div>
             <div className="flex items-center gap-2.5 text-gray-300">
               <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
-              <span><strong>100,000 Daily Tokens:</strong> 10x higher capacity for serious workflows</span>
+              <span><strong>200,000 Daily Tokens:</strong> 10x higher capacity for serious workflows</span>
             </div>
             <div className="flex items-center gap-2.5 text-gray-300">
               <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0" />
@@ -169,7 +169,7 @@ export default function ProUpgradeModal({
             <div>
               <span className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Plan Pricing</span>
               <div className="flex items-baseline gap-1">
-                <span className="text-xl font-extrabold text-white">$19</span>
+                <span className="text-xl font-extrabold text-white">$20</span>
                 <span className="text-xs text-gray-400">/ month</span>
               </div>
             </div>

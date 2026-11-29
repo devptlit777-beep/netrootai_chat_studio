@@ -1,13 +1,104 @@
 {
   "balances": {
-    "test@gmail.com": 70,
     "ashishpatel2100@gmail.com": 35,
     "devdipakpatel2004@gmail.com": 42.97389,
     "babariyanir@gmail.com": 12,
     "devptlit777@gmail.com": 12,
-    "kp623436@gmail.com": 42
+    "kp623436@gmail.com": 42,
+    "test@gmail.com": 19.81851
   },
   "transactions": [
+    {
+      "id": "tx_078b61f4",
+      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
+      "user_email": "test@gmail.com",
+      "type": "usage_debit",
+      "amount": -0.000998,
+      "balance_after": 19.81851,
+      "model": "google/gemini-2.5-pro-preview",
+      "tokens_total": 329,
+      "base_cost": 0.00067,
+      "profit_usd": 0.00033,
+      "created_at": "2026-11-28T14:48:01.082Z"
+    },
+    {
+      "id": "tx_1d5c3cf2",
+      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
+      "user_email": "test@gmail.com",
+      "type": "usage_debit",
+      "amount": -0.001268,
+      "balance_after": 19.81951,
+      "model": "google/gemini-2.5-pro-preview",
+      "tokens_total": 347,
+      "base_cost": 0.00085,
+      "profit_usd": 0.00042,
+      "created_at": "2026-11-28T14:47:40.408Z"
+    },
+    {
+      "id": "tx_905c5f84",
+      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
+      "user_email": "test@gmail.com",
+      "type": "usage_debit",
+      "amount": -0.000073,
+      "balance_after": 19.82078,
+      "model": "openai/gpt-6-luna",
+      "tokens_total": 337,
+      "base_cost": 0.00005,
+      "profit_usd": 0.00002,
+      "created_at": "2026-11-28T14:46:52.326Z"
+    },
+    {
+      "id": "tx_52cc6a8b",
+      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
+      "user_email": "test@gmail.com",
+      "type": "deposit",
+      "amount": 10,
+      "balance_after": 19.82085,
+      "stripe_session_id": "cs_test_a0CSVqQ6fhtao29HUKJpI1rjM8ojWMiSJiIPee3hNV8FE2d7eY27m2gxnj",
+      "metadata": {
+        "note": "Stripe Top-Up (10)"
+      },
+      "created_at": "2026-11-28T14:43:50.218Z"
+    },
+    {
+      "id": "tx_45f38c60",
+      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
+      "user_email": "test@gmail.com",
+      "type": "usage_debit",
+      "amount": -0.178875,
+      "balance_after": 9.82085,
+      "model": "anthropic/claude-opus-5",
+      "tokens_total": 5010,
+      "base_cost": 0.11925,
+      "profit_usd": 0.05962,
+      "created_at": "2026-11-26T04:16:11.466Z"
+    },
+    {
+      "id": "tx_3cd18a62",
+      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
+      "user_email": "test@gmail.com",
+      "type": "usage_debit",
+      "amount": -0.000285,
+      "balance_after": 9.99972,
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "tokens_total": 658,
+      "base_cost": 0.00019,
+      "profit_usd": 0.0001,
+      "created_at": "2026-11-26T03:10:03.193Z"
+    },
+    {
+      "id": "tx_d8a8aefe",
+      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
+      "user_email": "test@gmail.com",
+      "type": "deposit",
+      "amount": 10,
+      "balance_after": 10,
+      "stripe_session_id": "cs_test_a0boLSihBYZWyv78jWPY901TekdNcSEtmP1ek12m8LaJx31Y0BVX61n8HQ",
+      "metadata": {
+        "note": "Pro Plan Included Credits (10)"
+      },
+      "created_at": "2026-11-26T03:07:36.100Z"
+    },
     {
       "id": "tx_3eb899f7",
       "user_id": "6ab6317c-5113-4ed4-83b0-34685b79a1b7",
@@ -217,58 +308,6 @@
       "created_at": "2026-11-20T11:14:02.168Z"
     },
     {
-      "id": "tx_2abac10e",
-      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
-      "user_email": "test@gmail.com",
-      "type": "deposit",
-      "amount": 0.01,
-      "balance_after": 70,
-      "stripe_session_id": null,
-      "metadata": {
-        "note": "Test refund verification"
-      },
-      "created_at": "2026-11-17T16:06:00.606Z"
-    },
-    {
-      "id": "tx_dcf79910",
-      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
-      "user_email": "test@gmail.com",
-      "type": "usage_debit",
-      "amount": -0.01,
-      "balance_after": 69.99,
-      "model": "openai/gpt-4.1",
-      "tokens_total": 300,
-      "base_cost": 0.008,
-      "profit_usd": 0.002,
-      "created_at": "2026-11-17T16:05:59.458Z"
-    },
-    {
-      "id": "tx_566056df",
-      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
-      "user_email": "test@gmail.com",
-      "type": "deposit",
-      "amount": 0.005,
-      "balance_after": 70,
-      "stripe_session_id": null,
-      "metadata": {
-        "note": "Test refund verification"
-      },
-      "created_at": "2026-11-17T16:05:16.044Z"
-    },
-    {
-      "id": "tx_baf420f0",
-      "user_id": "9dafed4d-a88f-40e8-ba66-772edf3a13e9",
-      "user_email": "test@gmail.com",
-      "type": "usage_debit",
-      "amount": -0.005,
-      "balance_after": 69.995,
-      "model": "openai/gpt-4.1",
-      "tokens_total": 150,
-      "base_cost": 0.004,
-      "profit_usd": 0.001,
-      "created_at": "2026-11-17T16:05:14.443Z"
-    },
-    {
       "id": "tx_pro_b626205c",
       "user_email": "devptlit777@gmail.com",
       "type": "deposit",
@@ -315,54 +354,6 @@
         "note": "Pro Plan Included Credits (35)"
       },
       "created_at": "2026-10-31T07:57:10.904Z"
-    },
-    {
-      "id": "tx_29831a2e",
-      "user_email": "test@gmail.com",
-      "type": "deposit",
-      "amount": 11,
-      "balance_after": 70,
-      "stripe_session_id": "cs_test_a1Nlkf4qxhtJdz41s4hCndZlGYQNk68hwufyTUTMcognZ7KMO9iJVCAxwX",
-      "metadata": {
-        "note": "Stripe Top-Up (11)"
-      },
-      "created_at": "2026-10-30T11:46:58.918Z"
-    },
-    {
-      "id": "tx_62d9cb71",
-      "user_email": "test@gmail.com",
-      "type": "deposit",
-      "amount": 12,
-      "balance_after": 59,
-      "stripe_session_id": "cs_test_a1vSQPAR7G9xxduRvKQI0r4ZBcvV258W09PIX1jsfPejOrkBddsmUCthOn",
-      "metadata": {
-        "note": "Pro Plan Included Credits (12)"
-      },
-      "created_at": "2026-10-30T11:42:52.966Z"
-    },
-    {
-      "id": "tx_dbfcb056",
-      "user_email": "test@gmail.com",
-      "type": "deposit",
-      "amount": 12,
-      "balance_after": 47,
-      "stripe_session_id": "cs_test_a1vSQPAR7G9xxduRvKQI0r4ZBcvV258W09PIX1jsfPejOrkBddsmUCthOn",
-      "metadata": {
-        "note": "Pro Plan Included Credits (12)"
-      },
-      "created_at": "2026-10-30T11:42:52.708Z"
-    },
-    {
-      "id": "tx_e8a51133",
-      "user_email": "test@gmail.com",
-      "type": "deposit",
-      "amount": 35,
-      "balance_after": 70,
-      "stripe_session_id": "cs_test_a1nqzlbtfs7seWlgmePQ8AaCr9XLw34tyafX6MbtMZIWX1kwISjF92BTCP",
-      "metadata": {
-        "note": "Pro Plan Included Credits (35)"
-      },
-      "created_at": "2026-10-30T11:13:07.386Z"
     }
   ]
 }

@@ -18,6 +18,7 @@ import {
   Lock,
   ChevronDown,
   ChevronUp,
+  Database,
 } from 'lucide-react';
 import ProviderLogo from '../common/ProviderLogo';
 
@@ -58,6 +59,7 @@ export default function CatalogSidebar({
     { id: 'image_gen', label: 'Image Generation', count: counts.image_gen, icon: ImageIcon, badge: 'Studio' },
     { id: 'video', label: 'Video Generation', count: counts.video, icon: Film, badge: '1080p' },
     { id: 'audio', label: 'Voice & Audio Studio', count: counts.audio, icon: Volume2, badge: 'Hi-Fi' },
+    { id: 'embedding', label: 'Embeddings & Vectors', count: counts.embedding, icon: Database, badge: 'RAG' },
     { id: 'code', label: 'Coding Pro', count: counts.code, icon: Cpu },
     { id: 'vision', label: 'Vision / OCR', count: counts.vision, icon: Eye },
     { id: 'fast', label: 'Fast Inference (<300ms)', count: counts.fast, icon: Zap },

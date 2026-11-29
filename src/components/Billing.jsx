@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Loader2, Check, Zap, Star, Shield, CreditCard, ArrowUpRight, History, X } from 'lucide-react';
 import { usePlan } from '../contexts/PlanContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,7 +10,7 @@ import WalletTopUpModal from './common/WalletTopUpModal';
 export default function Billing({ darkMode }) {
   const { t } = useTranslation();
   const { plan, refresh, autoRenew, cancelAtPeriodEnd, planEndDate, walletBalance, refreshWallet } = usePlan();
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [error, setError] = useState('');
   const [downgradeMessage, setDowngradeMessage] = useState('');
@@ -43,14 +43,18 @@ export default function Billing({ darkMode }) {
   useEffect(() => {
     if (!user?.email) return;
     setLoadingTransactions(true);
-    fetch(`${API_BASE}/api/wallet/transactions?email=${encodeURIComponent(user.email)}`)
+    const headers = {};
+    if (session?.access_token) {
+      headers['Authorization'] = `Bearer ${session.access_token}`;
+    }
+    fetch(`${API_BASE}/api/wallet/transactions?email=${encodeURIComponent(user.email)}`, { headers })
       .then(r => r.json())
       .then(d => {
         if (d.transactions) setTransactions(d.transactions);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoadingTransactions(false));
-  }, [user?.email, walletBalance]);
+  }, [user?.email, walletBalance, session?.access_token]);
 
   const freeLimit = planLimits.free?.dailyTokenLimit || DEFAULT_PLAN_LIMITS.free.dailyTokenLimit;
   const proLimit = planLimits.pro?.dailyTokenLimit || DEFAULT_PLAN_LIMITS.pro.dailyTokenLimit;
@@ -77,9 +81,11 @@ export default function Billing({ darkMode }) {
     setDowngradeMessage('');
     setLoadingPlan(planId);
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`;
       const res = await fetch(`${API_BASE}/api/create-checkout`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ email: user.email, plan: planId, months, autoRenew: autoRenewChoice }),
       });
       const data = await res.json();
@@ -99,9 +105,11 @@ export default function Billing({ darkMode }) {
     setDowngradeMessage('');
     setLoadingPlan('free');
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`;
       const res = await fetch(`${API_BASE}/api/cancel-subscription`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ email: user.email }),
       });
       const data = await res.json();
@@ -127,9 +135,11 @@ export default function Billing({ darkMode }) {
     setDowngradeMessage('');
     setLoadingPlan('resume');
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`;
       const res = await fetch(`${API_BASE}/api/resume-subscription`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ email: user.email }),
       });
       const data = await res.json();
@@ -162,7 +172,7 @@ export default function Billing({ darkMode }) {
       icon: Shield,
       features: [
         `${freeLimit.toLocaleString()} tokens / day`,
-        '20+ Free OpenRouter models (Llama 3.3, Qwen, Gemma, DeepSeek Free)',
+        '20+ Free models (Llama 3.3, Qwen, Gemma, DeepSeek)',
         '2 AI Presentation (PPT) generations',
         'Basic plugins & live web search',
         'Token usage dashboard',
@@ -171,16 +181,16 @@ export default function Billing({ darkMode }) {
     {
       id: 'pro',
       name: 'Pro',
-      price: months === 3 ? '$49' : '$19',
+      price: months === 3 ? '$60' : '$20',
       period: months === 3 ? 'per 3 months' : 'per month',
       color: 'blue',
       icon: Star,
       badge: 'Most popular',
       features: [
         `${proLimit.toLocaleString()} tokens / day`,
-        months === 3 ? '+$35.00 Free Wallet Credits included' : '+$12.00 Free Wallet Credits included',
+        months === 3 ? '+$30.00 Free Wallet Credits included' : '+$10.00 Free Wallet Credits included',
         'Unlimited AI Presentation (PPT) generations & Studio',
-        '470+ Frontier AI models (Claude 3.5 Sonnet, GPT-4o, DeepSeek R1)',
+        '500+ Frontier AI models (Claude 3.5 Sonnet, GPT-4o, DeepSeek R1)',
         `${fluxImageLimit} images generated per month with FLUX.1`,
         'Image Studio & Media generation access',
         'Custom API Keys & Developer Gateway',
@@ -208,7 +218,7 @@ export default function Billing({ darkMode }) {
   ];
 
   return (
-    <div className="max-w-full space-y-6 lg:max-w-4xl">
+    <div className="w-full space-y-6">
       {error && (
         <div className="p-4 rounded-xl text-xs font-medium bg-red-500/10 border border-red-500/25 text-red-400">
           {error}
@@ -222,9 +232,8 @@ export default function Billing({ darkMode }) {
       )}
 
       {/* ── NetRoot AI Prepaid Model Credits Card ── */}
-      <div className={`rounded-2xl border p-6 relative overflow-hidden transition-all ${
-        darkMode ? 'bg-gradient-to-br from-[#161616] via-[#121212] to-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200 shadow-sm'
-      }`}>
+      <div className={`rounded-2xl border p-6 relative overflow-hidden transition-all ${darkMode ? 'bg-gradient-to-br from-[#161616] via-[#121212] to-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200 shadow-sm'
+        }`}>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-blue-500/10 border border-blue-500/20 text-blue-400">
@@ -240,22 +249,25 @@ export default function Billing({ darkMode }) {
                 </span>
               </div>
               <p className={`text-xs mt-0.5 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                Prepaid balance for OpenRouter frontier models & Fal.ai media generation
+                Prepaid balance for frontier models & AI generation
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-            <div className="text-right">
-              <span className={`text-xs block ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>Current Balance</span>
-              <span className="text-2xl font-black font-mono text-emerald-400">
+          <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+            <div className="text-right flex flex-col justify-center">
+              <span className={`text-[11px] font-medium block leading-none mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Current Balance</span>
+              <span
+                className="text-2xl font-black font-mono text-emerald-400 cursor-help leading-none"
+                title={`Exact Balance: $${Number(walletBalance || 0).toFixed(4)}`}
+              >
                 ${Number(walletBalance || 0).toFixed(2)}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setIsTopUpOpen(true)}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 active:scale-95"
+              className="h-10 px-4 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 active:scale-95"
             >
               <Zap className="w-3.5 h-3.5" />
               Top Up Wallet
@@ -279,7 +291,7 @@ export default function Billing({ darkMode }) {
                     {tx.note || (tx.type === 'deposit' ? 'Wallet Top-Up' : `Model: ${tx.model || 'Inference'}`)}
                   </span>
                   <span className={`font-mono font-semibold ${tx.amount > 0 ? 'text-emerald-400' : darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                    {tx.amount > 0 ? `+${tx.amount.toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(4)}`}
+                    {tx.amount > 0 ? `+$${tx.amount.toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(4)}`}
                   </span>
                 </div>
               ))}
@@ -293,7 +305,7 @@ export default function Billing({ darkMode }) {
         <div className="flex items-start justify-between">
           <div>
             <span className={`text-xs font-semibold uppercase tracking-wider ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-              {t('billing.currentPlan')}
+              {t('billing.currentPlan', 'Current Plan')}
             </span>
             <div className="flex items-center gap-2 mt-1">
               <h2 className={`text-xl font-bold capitalize ${darkMode ? 'text-white' : 'text-gray-900'}`}>
@@ -305,9 +317,9 @@ export default function Billing({ darkMode }) {
             </div>
             <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
               {plan === 'free'
-                ? `Free plan with ${freeLimit.toLocaleString()} daily tokens & 20+ free OpenRouter models.`
+                ? `Free plan with ${freeLimit.toLocaleString()} daily tokens & 20+ free NetRoot models.`
                 : plan === 'pro'
-                  ? `Pro plan with ${proLimit.toLocaleString()} daily tokens, PPT Studio, 470+ models, and ${fluxImageLimit} FLUX images/month.`
+                  ? `Pro plan with ${proLimit.toLocaleString()} daily tokens, PPT Studio, 500+ models, and ${fluxImageLimit} FLUX images/month.`
                   : 'Enterprise plan with custom quota & dedicated support.'}
             </p>
           </div>
@@ -320,19 +332,18 @@ export default function Billing({ darkMode }) {
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           <div className={`rounded-xl p-3 border ${darkMode ? 'border-[#2a2a2a] bg-[#1a1a1a]' : 'border-gray-200 bg-gray-50'}`}>
             <p className={`text-xs font-semibold uppercase tracking-wide ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>{t('common.free')}</p>
-            <p className={`mt-1 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{freeLimit.toLocaleString()} tokens/day • 20+ Free OpenRouter models • 2 PPTs</p>
+            <p className={`mt-1 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{freeLimit.toLocaleString()} tokens/day • 20+ Free NetRoot models • 2 PPTs</p>
           </div>
           <div className={`rounded-xl p-3 border ${darkMode ? 'border-blue-500/30 bg-blue-500/10' : 'border-blue-200 bg-blue-50'}`}>
             <p className={`text-xs font-semibold uppercase tracking-wide ${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>{t('common.pro')}</p>
-            <p className={`mt-1 text-sm ${darkMode ? 'text-blue-300' : 'text-blue-700'}`}>{proLimit.toLocaleString()} tokens/day • 470+ models • Unlimited PPT Studio • FLUX: {fluxImageLimit} images/mo</p>
+            <p className={`mt-1 text-sm ${darkMode ? 'text-blue-300' : 'text-blue-700'}`}>{proLimit.toLocaleString()} tokens/day • 500+ models • Unlimited PPT Studio • FLUX: {fluxImageLimit} images/mo</p>
           </div>
         </div>
       </div>
 
       {/* Global Auto-Renew Bar */}
-      <div className={`flex items-center justify-between px-5 py-3 rounded-2xl border transition-all ${
-        darkMode ? 'bg-[#141414] border-[#262626]' : 'bg-gray-50 border-gray-200'
-      }`}>
+      <div className={`flex items-center justify-between px-5 py-3 rounded-2xl border transition-all ${darkMode ? 'bg-[#141414] border-[#262626]' : 'bg-gray-50 border-gray-200'
+        }`}>
         <div className="flex items-center gap-2.5">
           <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
           <span className={`text-xs font-semibold ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>
@@ -346,21 +357,19 @@ export default function Billing({ darkMode }) {
           <span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Auto-renew plan</span>
           <div
             onClick={() => setAutoRenewChoice(!autoRenewChoice)}
-            className={`w-9 h-5 flex items-center rounded-full p-0.5 cursor-pointer transition-colors ${
-              autoRenewChoice ? 'bg-blue-600' : darkMode ? 'bg-[#333]' : 'bg-gray-300'
-            }`}
+            className={`w-9 h-5 flex items-center rounded-full p-0.5 cursor-pointer transition-colors ${autoRenewChoice ? 'bg-blue-600' : darkMode ? 'bg-[#333]' : 'bg-gray-300'
+              }`}
           >
             <div
-              className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                autoRenewChoice ? 'translate-x-4' : 'translate-x-0'
-              }`}
+              className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${autoRenewChoice ? 'translate-x-4' : 'translate-x-0'
+                }`}
             />
           </div>
         </label>
       </div>
 
       {/* Plan cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3.5">
         {plans.map((p) => {
           const Icon = p.icon;
           const isCurrent = plan === p.id;
@@ -376,8 +385,8 @@ export default function Billing({ darkMode }) {
                 }`}
             >
               {p.badge && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-semibold bg-blue-500 text-white px-3 py-0.5 rounded-full shadow-md shadow-blue-500/30">
-                  {t('billing.mostPopular')}
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-semibold bg-blue-500 text-white px-3 py-0.5 rounded-full shadow-md shadow-blue-500/30 whitespace-nowrap z-10">
+                  {t('billing.mostPopular', 'Most popular')}
                 </span>
               )}
               {isCurrent && (
@@ -408,27 +417,22 @@ export default function Billing({ darkMode }) {
                       <button
                         type="button"
                         onClick={() => setMonths(1)}
-                        className={`py-1.5 px-2 rounded-lg transition-all ${
-                          months === 1
+                        className={`py-1.5 px-2 rounded-lg transition-all ${months === 1
                             ? 'bg-blue-600 text-white shadow-xs'
                             : darkMode ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
-                        }`}
+                          }`}
                       >
-                        1 Month ($19)
+                        1 Month ($20)
                       </button>
                       <button
                         type="button"
                         onClick={() => setMonths(3)}
-                        className={`py-1.5 px-2 rounded-lg transition-all relative ${
-                          months === 3
+                        className={`py-1.5 px-2 rounded-lg transition-all relative ${months === 3
                             ? 'bg-blue-600 text-white shadow-xs'
                             : darkMode ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
-                        }`}
+                          }`}
                       >
-                        3 Months ($49)
-                        <span className="absolute -top-2 -right-1 text-[9px] bg-emerald-500 text-white px-1.5 py-0.2 rounded-full font-bold">
-                          -14%
-                        </span>
+                        3 Months ($60)
                       </button>
                     </div>
 
@@ -459,15 +463,14 @@ export default function Billing({ darkMode }) {
                       type="button"
                       onClick={cancelAtPeriodEnd ? handleResumeSubscription : () => setShowDowngradeConfirm(true)}
                       disabled={loadingPlan === 'free' || loadingPlan === 'resume' || (!autoRenew && !cancelAtPeriodEnd)}
-                      className={`w-full py-2.5 rounded-xl text-xs font-semibold border transition-all ${
-                        cancelAtPeriodEnd
+                      className={`w-full py-2.5 rounded-xl text-xs font-semibold border transition-all ${cancelAtPeriodEnd
                           ? darkMode
                             ? 'border-blue-500/40 hover:border-blue-400 hover:bg-blue-500/10 text-blue-300 hover:text-blue-200'
                             : 'border-blue-200 hover:border-blue-300 hover:bg-blue-50 text-blue-600'
                           : darkMode
                             ? 'border-[#333] hover:border-red-500/50 hover:bg-red-500/10 text-gray-400 hover:text-red-400'
                             : 'border-gray-200 hover:border-red-300 hover:bg-red-50 text-gray-500 hover:text-red-600'
-                      }`}
+                        }`}
                     >
                       {loadingPlan === 'free' || loadingPlan === 'resume'
                         ? <Loader2 className="w-4 h-4 animate-spin mx-auto" />
@@ -488,11 +491,10 @@ export default function Billing({ darkMode }) {
                       type="button"
                       onClick={() => setShowDowngradeConfirm(true)}
                       disabled={!autoRenew || loadingPlan === 'free'}
-                      className={`w-full py-2.5 rounded-xl text-xs font-semibold border transition-all ${
-                        darkMode
+                      className={`w-full py-2.5 rounded-xl text-xs font-semibold border transition-all ${darkMode
                           ? 'border-[#333] hover:border-red-500/50 hover:bg-red-500/10 text-gray-400 hover:text-red-400'
                           : 'border-gray-200 hover:border-red-300 hover:bg-red-50 text-gray-500 hover:text-red-600'
-                      }`}
+                        }`}
                     >
                       {t('billing.downgradeToFreeButton')}
                     </button>
@@ -513,7 +515,7 @@ export default function Billing({ darkMode }) {
                   >
                     {loadingPlan === p.id ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                       <>
-                        <span>Upgrade to Pro ({months === 3 ? '$49' : '$19'})</span>
+                        <span>Upgrade to Pro ({months === 3 ? '$60' : '$20'})</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </>
                     )}
@@ -545,9 +547,8 @@ export default function Billing({ darkMode }) {
             aria-modal="true"
             aria-labelledby="downgrade-confirm-title"
             aria-describedby="downgrade-confirm-description"
-            className={`relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border p-6 shadow-2xl ${
-              darkMode ? 'bg-[#151515] border-[#303030] text-white' : 'bg-white border-gray-200 text-gray-900'
-            }`}
+            className={`relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border p-6 shadow-2xl ${darkMode ? 'bg-[#151515] border-[#303030] text-white' : 'bg-white border-gray-200 text-gray-900'
+              }`}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -594,9 +595,8 @@ export default function Billing({ darkMode }) {
                 type="button"
                 onClick={handleCancelSubscription}
                 disabled={loadingPlan === 'free'}
-                className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                  darkMode ? 'border-[#383838] text-gray-300 hover:bg-white/5' : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                }`}
+                className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${darkMode ? 'border-[#383838] text-gray-300 hover:bg-white/5' : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  }`}
               >
                 {loadingPlan === 'free' ? t('billing.cancelling') : t('billing.confirmDowngrade')}
               </button>

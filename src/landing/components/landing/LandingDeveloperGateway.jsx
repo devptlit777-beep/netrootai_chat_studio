@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Terminal,
@@ -27,7 +27,7 @@ client = OpenAI(
     api_key="netroot_sk_live_enterprise_xxxx"
 )
 
-# 2. Call any of 470+ models with native OpenAI SDK syntax
+# 2. Call any of 500+ models with native OpenAI SDK syntax
 response = client.chat.completions.create(
     model="anthropic/claude-3.5-sonnet",
     messages=[
@@ -47,7 +47,7 @@ const client = new OpenAI({
   apiKey: process.env.NETROOT_API_KEY,
 });
 
-// 2. Call any of 470+ models with native OpenAI SDK syntax
+// 2. Call any of 500+ models with native OpenAI SDK syntax
 const response = await client.chat.completions.create({
   model: 'anthropic/claude-3.5-sonnet',
   messages: [
@@ -103,7 +103,7 @@ export default function LandingDeveloperGateway() {
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Drop-in replacement for OpenAI’s SDK. Simply swap your <code className="text-blue-300 font-mono bg-white/5 px-1.5 py-0.5 rounded">baseURL</code> to route requests across Claude 3.5 Sonnet, GPT-4o, DeepSeek R1, Llama 3.3, and 470+ models with enterprise governance.
+              Drop-in replacement for OpenAI’s SDK. Simply swap your <code className="text-blue-300 font-mono bg-white/5 px-1.5 py-0.5 rounded">baseURL</code> to route requests across Claude 3.5 Sonnet, GPT-4o, DeepSeek R1, Llama 3.3, and 500+ models with enterprise governance.
             </p>
 
             {/* Feature Grid */}

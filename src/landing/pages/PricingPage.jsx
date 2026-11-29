@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   CreditCard,
   Check,
@@ -16,9 +16,9 @@ const APP_URL = '';
 
 const COMPARISON_ROWS = [
   { feature: 'Daily Token Limit', free: '50,000 tokens', pro: '200,000 tokens', enterprise: 'Unlimited / Custom' },
-  { feature: 'Monthly Free Wallet Credits', free: '—', pro: '$12.00 / month ($35 / 3 mo)', enterprise: 'Custom allocation' },
+  { feature: 'Monthly Free Wallet Credits', free: '—', pro: '$10.00 / month ($30 / 3 mo)', enterprise: 'Custom allocation' },
   { feature: 'NetRoot High-Speed Models', free: 'Included (100% Free)', pro: 'Included', enterprise: 'Included' },
-  { feature: 'Frontier Models (Claude 3.5, GPT-4o)', free: 'Preview only', pro: 'All 470+ Unlocked', enterprise: 'All 470+ Unlocked' },
+  { feature: 'Frontier Models (Claude 3.5, GPT-4o)', free: 'Preview only', pro: 'All 500+ Unlocked', enterprise: 'All 500+ Unlocked' },
   { feature: 'PPT Studio Presentation Generation', free: '2 Lifetime Presentations', pro: 'Unlimited AI Presentations & Edits', enterprise: 'Unlimited Lifetime Edits' },
   { feature: 'Binary .pptx PowerPoint Export', free: 'Included (.pptx)', pro: 'Full Unrestricted (.pptx)', enterprise: 'Full Unrestricted (.pptx)' },
   { feature: 'Studio-Grade Image Generation', free: '—', pro: '10 FLUX images / month', enterprise: 'Custom allocation' },
@@ -55,7 +55,7 @@ export default function PricingPage() {
                   <tr className="border-b border-white/10 bg-white/[0.02]">
                     <th className="p-4 sm:p-5 font-bold text-white text-sm">Capabilities & Features</th>
                     <th className="p-4 sm:p-5 font-bold text-slate-300 w-1/4">Free ($0/mo)</th>
-                    <th className="p-4 sm:p-5 font-bold text-blue-300 w-1/4 bg-blue-500/10">NetRoot Pro ($19/mo)</th>
+                    <th className="p-4 sm:p-5 font-bold text-blue-300 w-1/4 bg-blue-500/10">NetRoot Pro ($20/mo)</th>
                     <th className="p-4 sm:p-5 font-bold text-purple-300 w-1/4">Wallet / Enterprise</th>
                   </tr>
                 </thead>

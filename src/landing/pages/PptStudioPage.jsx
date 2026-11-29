@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -136,7 +136,7 @@ const TEMPLATES = [
           {
             step: 'STAGE 2',
             name: 'Dynamic Neural Mesh',
-            detail: 'Intelligent cost/latency router dynamically selects among 470+ frontier models (Claude 3.5, GPT-4o, DeepSeek).',
+            detail: 'Intelligent cost/latency router dynamically selects among 500+ frontier models (Claude 3.5, GPT-4o, DeepSeek).',
           },
           {
             step: 'STAGE 3',
@@ -152,7 +152,7 @@ const TEMPLATES = [
         title: 'Why NetRoot Wins The Enterprise Market',
         subtitle: 'Direct side-by-side comparison between legacy point solutions and our unified autonomous workspace.',
         features: [
-          { name: 'Model Fleet Coverage', legacy: '1 Model vendor locked', netroot: '470+ Frontier & Open-weight models' },
+          { name: 'Model Fleet Coverage', legacy: '1 Model vendor locked', netroot: '500+ Frontier & Open-weight models' },
           { name: 'Slide Generation Quality', legacy: 'Flat images or locked PDF only', netroot: 'Native binary .pptx with vector shapes' },
           { name: 'Developer Gateway Support', legacy: 'Proprietary non-standard API', netroot: '100% Drop-in OpenAI API compatible' },
           { name: 'Security & PII Masking', legacy: 'Standard cloud transmission', netroot: 'Zero-retention client PII scrubbing' },
@@ -500,7 +500,7 @@ const TEMPLATES = [
           {
             num: '26%',
             tag: 'Pro Self-Serve Tier',
-            title: '$19 / Month Subscriptions',
+            title: '$20 / Month Subscriptions',
             desc: 'High-volume viral adoption by solo creators, founders, and consultants generating monthly presentations.',
           },
           {

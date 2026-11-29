@@ -310,13 +310,7 @@ const PROVIDER_INFO = {
     textColor: 'text-blue-500',
     bgBadge: 'bg-blue-600/10 border-blue-600/20',
   },
-  fal: {
-    name: 'Fal.ai',
-    color: '#ec4899',
-    textColor: 'text-pink-400',
-    bgBadge: 'bg-pink-500/10 border-pink-500/20',
-  },
-  recursive: {
+    recursive: {
     name: 'Recursive',
     color: '#a855f7',
     textColor: 'text-purple-400',
@@ -406,8 +400,7 @@ export function normalizeProviderSlug(providerOrModelId) {
   if (raw.includes('moonshot') || raw.includes('kimi')) return 'moonshot';
   if (raw.includes('recursive') || raw.includes('flint')) return 'recursive';
   if (raw.includes('openrouter')) return 'openrouter';
-  if (raw.includes('fal')) return 'studio';
-
+  
   return raw.replace(/[^a-z0-9-]/g, '');
 }
 

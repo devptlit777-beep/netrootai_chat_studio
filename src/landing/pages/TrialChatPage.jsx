@@ -24,6 +24,9 @@ import {
   Zap,
 } from 'lucide-react';
 import LoginGateModal from '../components/common/LoginGateModal';
+import API_BASE from '../../lib/api';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 const APP_URL = '';
 const MAX_TRIAL_PROMPTS = 7;
@@ -59,6 +62,16 @@ const FREE_MODELS = [
     speed: '< 34ms',
     tag: 'FREE',
     desc: 'Code refactoring, algorithmic logic & systems architecture',
+    isFree: true,
+  },
+  {
+    id: 'liquid/lfm-3-1.7b:free',
+    name: 'Liquid LFM 3 1.7B',
+    shortName: 'Liquid 1.7B',
+    fleet: 'Netroot Fast Engine',
+    speed: '< 30ms',
+    tag: 'FREE',
+    desc: 'Lightweight rapid inference for concise answers & summaries',
     isFree: true,
   },
 ];
@@ -122,39 +135,39 @@ const ORBITAL_SATELLITES = [
   },
   {
     id: 'presentation',
-    label: 'Presentation Deck',
+    label: 'Strategy Brief',
     icon: Presentation,
     color: 'sky',
     orbitClass: 'animate-orbit-2',
     position: '-top-11 right-3 sm:right-8',
-    prompt: 'Create an executive pitch deck on Autonomous AI Agent Workflows with market statistics and architecture roadmap.',
+    prompt: 'Explain how Autonomous AI Agent Workflows improve enterprise productivity with 3 practical examples.',
   },
   {
     id: 'image',
-    label: 'Image Generation',
+    label: 'Architecture Q&A',
     icon: ImageIcon,
     color: 'rose',
     orbitClass: 'animate-orbit-3',
     position: 'top-1/2 -translate-y-1/2 -left-40 lg:-left-44 xl:-left-48',
-    prompt: 'Generate a photorealistic render of a cybernetic research laboratory with volumetric lighting and ray tracing.',
+    prompt: 'Compare transformer attention vs mixture-of-experts (MoE) architectures in simple, structured points.',
   },
   {
     id: 'workflow',
-    label: 'Prompt-to-Workflow',
+    label: 'System Design',
     icon: Workflow,
     color: 'purple',
     orbitClass: 'animate-orbit-4',
     position: 'top-1/2 -translate-y-1/2 -right-40 lg:-right-44 xl:-right-48',
-    prompt: 'Build an autonomous pipeline to ingest customer emails, redact PII, and generate weekly KPI briefs.',
+    prompt: 'Design an automated pipeline to ingest customer emails, redact PII, and summarize weekly KPIs.',
   },
   {
     id: 'audio',
-    label: 'Voice & Audio',
+    label: 'Executive Script',
     icon: Mic,
     color: 'amber',
     orbitClass: 'animate-orbit-2',
     position: '-bottom-11 left-3 sm:left-8',
-    prompt: 'Synthesize natural voice narration explaining quantum computing architecture with studio-grade cadence.',
+    prompt: 'Write a crisp 60-second explainer script on how quantum computing works for non-technical founders.',
   },
   {
     id: 'code',
@@ -381,9 +394,20 @@ Thank you for testing the NetRoot AI ChatBix Guest Sandbox with **${selectedMode
 *💡 Create a free NetRoot account to unlock 450+ full frontier models, instant PowerPoint slide deck generation, and Multi-Diffusion Media Studio!*`;
   };
 
-  const handleSend = (textToSend = null) => {
+  const handleSend = async (textToSend = null) => {
     const messageText = (textToSend !== null ? textToSend : input).trim();
     if (!messageText || isTyping) return;
+
+    // Gate heavy PPT/Slide generation behind free account sign-up
+    if (/\b(ppt|pptx|powerpoint|pitch\s*deck|slide\s*deck|presentation|slides)\b/i.test(messageText)) {
+      setLoginModalDetails({
+        title: 'Sign up to generate PowerPoint decks',
+        subtitle: 'AI PowerPoint presentation generation, multi-slide decks, and .pptx exports are available in NetRoot PPT Studio. Create a free account in 10 seconds to unlock it!',
+        badge: 'PPT Studio • Account Required',
+      });
+      setShowLoginModal(true);
+      return;
+    }
 
     // Check if limit already reached
     if (promptCount >= MAX_TRIAL_PROMPTS) {
@@ -411,21 +435,59 @@ Thank you for testing the NetRoot AI ChatBix Guest Sandbox with **${selectedMode
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
+    const historyPayload = messages.slice(-8).map(m => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: m.content,
+    }));
+
     setMessages((prev) => [...prev, userMessage]);
     setInput('');
     setIsTyping(true);
 
-    // Simulate fast streaming latency (600ms)
-    setTimeout(() => {
+    const reqStart = Date.now();
+    try {
+      const res = await fetch(`${API_BASE}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: selectedModel.id,
+          prompt: messageText,
+          history: historyPayload,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const elapsedMs = Date.now() - reqStart;
+      const latencyStr = elapsedMs >= 1000 ? `${(elapsedMs / 1000).toFixed(1)}s` : `${elapsedMs}ms`;
+
+      const rawAnswer = res.ok && data?.answer
+        ? data.answer
+        : (data?.error || 'Sorry, the trial sandbox could not process your request right now. Please try again.');
+
+      const answerText = String(rawAnswer)
+        .replace(/__PPT_DECK__[\s\S]*?__PPT_DECK__/g, '')
+        .replace(/__PPT_PRO_UPGRADE__[\s\S]*?__PPT_PRO_UPGRADE__/g, '')
+        .replace(/__MAP__[\s\S]*?__MAP__/g, '')
+        .replace(/__CITATIONS__[\s\S]*?__CITATIONS__/g, '')
+        .trim();
+
       const assistantMessage = {
         id: `ai-${Date.now()}`,
         role: 'assistant',
-        content: generateResponse(messageText),
+        content: answerText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        meta: `${selectedModel.name} • Prompt ${newCount} of ${MAX_TRIAL_PROMPTS} (${selectedModel.speed})`,
+        meta: `${selectedModel.name} • Prompt ${newCount} of ${MAX_TRIAL_PROMPTS} (${latencyStr})`,
       };
-
       setMessages((prev) => [...prev, assistantMessage]);
+    } catch (err) {
+      const assistantMessage = {
+        id: `ai-${Date.now()}`,
+        role: 'assistant',
+        content: 'Unable to reach NetRoot AI Gateway right now. Please check your connection and try again.',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        meta: `${selectedModel.name} • Prompt ${newCount} of ${MAX_TRIAL_PROMPTS}`,
+      };
+      setMessages((prev) => [...prev, assistantMessage]);
+    } finally {
       setIsTyping(false);
 
       // If this was the 7th prompt, trigger the LoginGateModal after user finishes reading
@@ -439,7 +501,80 @@ Thank you for testing the NetRoot AI ChatBix Guest Sandbox with **${selectedMode
           setShowLoginModal(true);
         }, 1500);
       }
-    }, 650);
+    }
+  };
+
+  const renderModelDropdown = () => {
+    if (!isModelDropdownOpen) return null;
+    return (
+      <div className="absolute bottom-full left-0 mb-3 w-72 sm:w-80 rounded-2xl bg-[#0c0f18] border border-white/10 p-2 shadow-2xl shadow-black z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
+        {/* Dropdown Header */}
+        <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-white/10 mb-1.5">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-300 font-bold flex items-center gap-1.5">
+            <Cpu className="w-3.5 h-3.5 text-blue-400" />
+            Select Active Model
+          </span>
+          <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">
+            {FREE_MODELS.length} Sandbox Tier
+          </span>
+        </div>
+
+        {/* FREE SANDBOX MODELS */}
+        <div className="space-y-1">
+          {FREE_MODELS.map((model) => {
+            const isSelected = selectedModel.id === model.id;
+            return (
+              <button
+                key={model.id}
+                type="button"
+                onClick={() => {
+                  setSelectedModel(model);
+                  setIsModelDropdownOpen(false);
+                }}
+                className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between transition-all group ${
+                  isSelected
+                    ? 'bg-blue-600/20 border border-blue-500/40 text-white'
+                    : 'hover:bg-white/[0.06] border border-transparent text-slate-200'
+                }`}
+              >
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold flex items-center gap-1.5">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isSelected ? 'bg-blue-500' : 'bg-slate-400 group-hover:bg-blue-400'
+                      }`}
+                    />
+                    <span>{model.name}</span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 line-clamp-1">
+                    {model.desc}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[9.5px] font-mono text-slate-400 bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/10">
+                    {model.speed}
+                  </span>
+                  {isSelected && <Check className="w-3.5 h-3.5 text-blue-400" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Direct Link to Models Fleet */}
+        <div className="pt-2 mt-1.5 border-t border-white/10 px-1">
+          <Link
+            to="/models"
+            onClick={() => setIsModelDropdownOpen(false)}
+            className="w-full py-1.5 px-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] text-[11px] font-mono text-blue-300 hover:text-white flex items-center justify-between transition-colors"
+          >
+            <span>Explore 450+ Fleet in Models Page</span>
+            <ArrowRight className="w-3 h-3" />
+          </Link>
+        </div>
+      </div>
+    );
   };
 
   const handleKeyDown = (e) => {
@@ -619,75 +754,7 @@ Thank you for testing the NetRoot AI ChatBix Guest Sandbox with **${selectedMode
                   </button>
 
                   {/* The Dropdown Menu (Clean, Compact & Solid - Zero Overlap) */}
-                  {isModelDropdownOpen && (
-                    <div className="absolute bottom-full left-0 mb-3 w-72 sm:w-80 rounded-2xl bg-[#0c0f18] border border-white/10 p-2 shadow-2xl shadow-black z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
-                      {/* Dropdown Header */}
-                      <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-white/10 mb-1.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-300 font-bold flex items-center gap-1.5">
-                          <Cpu className="w-3.5 h-3.5 text-blue-400" />
-                          Select Active Model
-                        </span>
-                        <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                          3 Sandbox Tier
-                        </span>
-                      </div>
-
-                      {/* 3 FREE SANDBOX MODELS */}
-                      <div className="space-y-1">
-                        {FREE_MODELS.map((model) => {
-                          const isSelected = selectedModel.id === model.id;
-                          return (
-                            <button
-                              key={model.id}
-                              type="button"
-                              onClick={() => {
-                                setSelectedModel(model);
-                                setIsModelDropdownOpen(false);
-                              }}
-                              className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between transition-all group ${
-                                isSelected
-                                  ? 'bg-blue-600/20 border border-blue-500/40 text-white'
-                                  : 'hover:bg-white/[0.06] border border-transparent text-slate-200'
-                              }`}
-                            >
-                              <div className="space-y-0.5">
-                                <div className="text-xs font-semibold flex items-center gap-1.5">
-                                  <span
-                                    className={`w-1.5 h-1.5 rounded-full ${
-                                      isSelected ? 'bg-blue-500' : 'bg-slate-400 group-hover:bg-blue-400'
-                                    }`}
-                                  />
-                                  <span>{model.name}</span>
-                                </div>
-                                <div className="text-[10px] text-slate-400 line-clamp-1">
-                                  {model.desc}
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="text-[9.5px] font-mono text-slate-400 bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/10">
-                                  {model.speed}
-                                </span>
-                                {isSelected && <Check className="w-3.5 h-3.5 text-blue-400" />}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Direct Link to Models Fleet */}
-                      <div className="pt-2 mt-1.5 border-t border-white/10 px-1">
-                        <Link
-                          to="/models"
-                          onClick={() => setIsModelDropdownOpen(false)}
-                          className="w-full py-1.5 px-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] text-[11px] font-mono text-blue-300 hover:text-white flex items-center justify-between transition-colors"
-                        >
-                          <span>Explore 450+ Fleet in Models Page</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </Link>
-                      </div>
-                    </div>
-                  )}
+                  {renderModelDropdown()}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -784,9 +851,36 @@ Thank you for testing the NetRoot AI ChatBix Guest Sandbox with **${selectedMode
                       : 'glass-panel border border-white/10 text-slate-200'
                   }`}
                 >
-                  <div className="whitespace-pre-wrap font-sans text-xs sm:text-sm">
-                    {msg.content}
-                  </div>
+                  {msg.role === 'assistant' ? (
+                    <div className="text-xs sm:text-sm leading-relaxed space-y-2">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          h1: ({ children }) => <h1 className="text-base font-bold text-white mt-3 mb-1.5">{children}</h1>,
+                          h2: ({ children }) => <h2 className="text-sm font-bold text-white mt-3 mb-1.5">{children}</h2>,
+                          h3: ({ children }) => <h3 className="text-sm font-semibold text-blue-200 mt-2.5 mb-1">{children}</h3>,
+                          p: ({ children }) => <p className="leading-relaxed mb-2 last:mb-0">{children}</p>,
+                          ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 my-1.5">{children}</ul>,
+                          ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 my-1.5">{children}</ol>,
+                          strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                          code: ({ inline, children }) =>
+                            inline ? (
+                              <code className="px-1.5 py-0.5 rounded bg-white/10 text-blue-300 font-mono text-[11px]">{children}</code>
+                            ) : (
+                              <pre className="p-3 rounded-xl bg-black/50 border border-white/10 overflow-x-auto my-2 font-mono text-xs text-gray-200">
+                                <code>{children}</code>
+                              </pre>
+                            ),
+                        }}
+                      >
+                        {msg.content}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <div className="whitespace-pre-wrap font-sans text-xs sm:text-sm">
+                      {msg.content}
+                    </div>
+                  )}
 
                   <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-400 font-mono">
                     <span>{msg.meta || 'User Prompt'}</span>
@@ -867,8 +961,9 @@ Thank you for testing the NetRoot AI ChatBix Guest Sandbox with **${selectedMode
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                       <span className="hidden sm:inline font-semibold">{selectedModel.shortName || selectedModel.name}</span>
-                      <ChevronDown className="w-3 h-3 text-slate-400" />
+                      <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-200 ${isModelDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
+                    {renderModelDropdown()}
                   </div>
 
                   <textarea

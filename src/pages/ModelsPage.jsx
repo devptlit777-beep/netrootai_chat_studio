@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Sparkles, Scale, Layers } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
@@ -87,7 +87,7 @@ export default function ModelsPage() {
             </h1>
             <p className={`text-xs mt-1.5 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
               {activeView === 'catalog' &&
-                'Explore 470+ models with live sidebar filters by lab, modality, context capacity, and token pricing.'}
+                'Explore 500+ models with live sidebar filters by lab, modality, context capacity, and token pricing.'}
               {activeView === 'discover' &&
                 'Real-time developer token traffic, frontier benchmarks, and low-latency production models.'}
               {activeView === 'compare' &&

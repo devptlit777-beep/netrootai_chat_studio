@@ -101,7 +101,19 @@ export default function AdminUserPage() {
         }
     }
 
-    const getQueryText = query => query.prompt || query.query || query.message || null;
+    const cleanPromptDisplay = text => {
+        if (!text || typeof text !== 'string') return null;
+        if (text.includes('[USER QUESTION]:')) {
+            const after = text.split('[USER QUESTION]:').pop().trim();
+            if (after) return after;
+        }
+        const cleaned = text
+            .replace(/\[RECALLED CONVERSATION MEMORY\][\s\S]*?(\[END OF RECALLED CONVERSATION MEMORY\]|$)/gi, '')
+            .replace(/\[DOCUMENT KNOWLEDGE CONTEXT\][\s\S]*?(\[END OF DOCUMENT KNOWLEDGE CONTEXT\]|$)/gi, '')
+            .trim();
+        return cleaned || text;
+    };
+    const getQueryText = query => cleanPromptDisplay(query.prompt || query.query || query.message) || null;
     const filteredQueries = (detail?.queries || []).filter(query =>
         !querySearch || (getQueryText(query) || '').toLowerCase().includes(querySearch.toLowerCase())
     );
@@ -151,14 +163,14 @@ export default function AdminUserPage() {
                                     <p className="font-semibold mt-1">
                                         {detail.subscription?.plan === 'pro'
                                             ? detail.subscription?.interval_months === 3
-                                                ? 'Pro (3 Months - $49)'
-                                                : 'Pro (1 Month - $19)'
+                                                ? 'Pro (3 Months - $60)'
+                                                : 'Pro (1 Month - $20)'
                                             : 'Free'}
                                     </p>
                                 </div>
                                 <div><p className="text-xs text-gray-500">{t('admin.status')}</p><p className={`font-semibold mt-1 capitalize ${detail.subscription?.plan_status === 'expired' ? 'text-red-400' : 'text-emerald-400'}`}>{detail.subscription?.plan_status === 'expired' ? t('admin.expired') : t('admin.active')}</p></div>
                                 <div><p className="text-xs text-gray-500">{t('admin.planEndDate')}</p><p className="font-semibold mt-1">{fmtPlanDate(detail.subscription?.current_period_end, detail.subscription?.plan === 'pro', t)}</p></div>
-                                <div><p className="text-xs text-gray-500">{t('admin.renewal')}</p><p className={`font-semibold mt-1 ${detail.subscription?.auto_renew ? 'text-emerald-400' : 'text-gray-500'}`}>{detail.subscription?.plan === 'free' ? t('admin.notApplicable') : detail.subscription?.auto_renew ? (detail.subscription?.interval_months === 3 ? 'Every 3 Months ($49)' : 'Every Month ($19)') : t('admin.off')}</p></div>
+                                <div><p className="text-xs text-gray-500">{t('admin.renewal')}</p><p className={`font-semibold mt-1 ${detail.subscription?.auto_renew ? 'text-emerald-400' : 'text-gray-500'}`}>{detail.subscription?.plan === 'free' ? t('admin.notApplicable') : detail.subscription?.auto_renew ? (detail.subscription?.interval_months === 3 ? 'Every 3 Months ($60)' : 'Every Month ($20)') : t('admin.off')}</p></div>
                             </div>
                             {(detail.subscription?.plan_status === 'expired' || reactivateMessage) && (
                                 <div className="mt-4 flex items-center gap-3">

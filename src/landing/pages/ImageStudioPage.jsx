@@ -21,7 +21,7 @@ import LoginGateModal from '../components/common/LoginGateModal';
 
 const APP_URL = '';
 
-// ── 7 Signature Image Models with Custom Showcase Artworks (fal.ai Style) ──
+// ── 7 Signature Image Models with Custom Showcase Artworks (NetRoot Studio Style) ──
 const FEATURED_MODELS = [
   {
     id: 'flux-1',
@@ -273,7 +273,7 @@ export default function ImageStudioPage() {
   return (
     <div className="pt-20 pb-24 overflow-hidden bg-[#07080c] min-h-screen text-slate-200">
       
-      {/* ── Top Announcement Banner (like fal.ai) ── */}
+      {/* ── Top Announcement Banner (like NetRoot Studio) ── */}
       <div className="w-full bg-blue-950/40 border-b border-blue-500/20 py-2 px-4 text-center">
         <Link
           to="/models"
@@ -286,7 +286,7 @@ export default function ImageStudioPage() {
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════
-          1. HERO STAGE (FAL.AI INSPIRED MULTI-MODEL COMMAND CENTER)
+          1. HERO STAGE (NetRoot Studio INSPIRED MULTI-MODEL COMMAND CENTER)
          ══════════════════════════════════════════════════════════════════ */}
       <section className="relative w-full min-h-[560px] lg:min-h-[640px] flex items-center overflow-hidden border-b border-white/[0.08]">
         {/* Full-bleed Ambient Background Art */}
@@ -299,7 +299,7 @@ export default function ImageStudioPage() {
           />
         </div>
 
-        {/* High-tech Gradient Overlays (fal.ai signature dark style) */}
+        {/* High-tech Gradient Overlays (NetRoot Studio signature dark style) */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#07080c] via-[#07080c]/90 to-transparent pointer-events-none" />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#07080c] via-[#07080c]/70 to-transparent pointer-events-none" />
 
@@ -307,7 +307,7 @@ export default function ImageStudioPage() {
         <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 flex flex-col justify-between h-full">
           
           <div className="max-w-2xl space-y-4">
-            {/* Capability Badges above Title (like fal.ai) */}
+            {/* Capability Badges above Title (like NetRoot Studio) */}
             <div className="flex flex-wrap items-center gap-2">
               {activeModel.tags.map((tag) => (
                 <span
@@ -356,7 +356,7 @@ export default function ImageStudioPage() {
             </div>
           </div>
 
-          {/* ── Signature fal.ai Bottom Model Switcher Tabs ── */}
+          {/* ── Signature NetRoot Studio Bottom Model Switcher Tabs ── */}
           <div className="mt-8 pt-4 border-t border-white/10">
             <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <span>Select Model Playground:</span>

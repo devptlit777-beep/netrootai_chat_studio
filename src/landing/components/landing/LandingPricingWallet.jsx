@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+﻿import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
+import LoginGateModal from '../common/LoginGateModal';
 import {
   CreditCard,
   Check,
@@ -16,7 +17,10 @@ const APP_URL = '';
 
 export default function LandingPricingWallet() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [months, setMonths] = useState(1); // 1 or 3 months toggle synced with Studio Pricing
+  const [showAuthGate, setShowAuthGate] = useState(false);
+  const [authGateTarget, setAuthGateTarget] = useState('/workspace?tab=billing');
 
   return (
     <section id="pricing" className="py-24 relative overflow-hidden">
@@ -39,7 +43,7 @@ export default function LandingPricingWallet() {
           </h2>
 
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
-            Start completely free with zero credit card required. Upgrade to Pro for full 470+ model access or deposit flexible credits in your pay-as-you-go wallet.
+            Start completely free with zero credit card required. Upgrade to Pro for full 500+ model access or deposit flexible credits in your pay-as-you-go wallet.
           </p>
 
           {/* ── Billing Cycle Duration Switcher (Synced with Dashboard Pricing) ── */}
@@ -53,7 +57,7 @@ export default function LandingPricingWallet() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Monthly Billing ($19/mo)
+              Monthly Billing ($20/mo)
             </button>
             <button
               type="button"
@@ -64,16 +68,16 @@ export default function LandingPricingWallet() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <span>3 Months ($49/3mo)</span>
+              <span>3 Months ($60/3mo)</span>
               <span className="text-[10px] bg-emerald-500 text-white px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                Save $8
+                Quarterly
               </span>
             </button>
           </div>
           <p className="text-xs mt-3 font-medium text-emerald-400">
             {months === 3
-              ? '✨ Special: $49 billed every 3 months (Includes $35 Free Wallet Credits)'
-              : '✨ $19 billed every month (Includes $12 Free Wallet Credits)'}
+              ? '✨ Special: $60 billed every 3 months (Includes $30 Free Wallet Credits)'
+              : '✨ $20 billed every month (Includes $10 Free Wallet Credits)'}
           </p>
         </div>
 
@@ -123,13 +127,21 @@ export default function LandingPricingWallet() {
               </ul>
             </div>
 
-            <Link
-              to={user ? "/dashboard" : "/login"}
-              className="w-full py-3 rounded-2xl bg-white/[0.06] hover:bg-white/10 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors border border-white/10"
+            <button
+              type="button"
+              onClick={() => {
+                if (user) {
+                  navigate('/dashboard');
+                } else {
+                  setAuthGateTarget('/dashboard');
+                  setShowAuthGate(true);
+                }
+              }}
+              className="w-full py-3 rounded-2xl bg-white/[0.06] hover:bg-white/10 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors border border-white/10 cursor-pointer"
             >
               <span>{user ? "Open Studio Dashboard" : "Get Started Free"}</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            </button>
           </div>
 
           {/* Plan 2: Pro Tier (Featured / Highlighted) */}
@@ -154,7 +166,7 @@ export default function LandingPricingWallet() {
 
               <div className="flex items-baseline gap-1 mb-6">
                 <span className="text-4xl font-extrabold text-white">
-                  ${months === 3 ? '49' : '19'}
+                  ${months === 3 ? '60' : '20'}
                 </span>
                 <span className="text-xs text-slate-400">
                   /{months === 3 ? '3 months' : 'month'}
@@ -163,7 +175,7 @@ export default function LandingPricingWallet() {
 
               <div className="mb-4">
                 <span className="inline-block text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full font-mono">
-                  + ${months === 3 ? '35.00' : '12.00'} Free Wallet Credits Included
+                  + ${months === 3 ? '30.00' : '10.00'} Free Wallet Credits Included
                 </span>
               </div>
 
@@ -175,12 +187,12 @@ export default function LandingPricingWallet() {
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-blue-400 shrink-0" />
                   <span className="font-semibold text-white">
-                    Includes ${months === 3 ? '35.00' : '12.00'} Free Wallet Credits
+                    Includes ${months === 3 ? '30.00' : '10.00'} Free Wallet Credits
                   </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-blue-400 shrink-0" />
-                  <span className="font-semibold text-white">All 470+ Models unlocked (Claude 3.5, GPT-4o)</span>
+                  <span className="font-semibold text-white">All 500+ Models unlocked (Claude 3.5, GPT-4o)</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-blue-400 shrink-0" />
@@ -201,13 +213,21 @@ export default function LandingPricingWallet() {
               </ul>
             </div>
 
-            <Link
-              to={user ? `/workspace?tab=billing&months=${months}` : `/login?redirect=/workspace?tab=billing`}
-              className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all"
+            <button
+              type="button"
+              onClick={() => {
+                if (user) {
+                  navigate(`/workspace?tab=billing&months=${months}`);
+                } else {
+                  setAuthGateTarget(`/workspace?tab=billing&months=${months}`);
+                  setShowAuthGate(true);
+                }
+              }}
+              className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
             >
-              <span>{user ? `Upgrade to Pro ($${months === 3 ? '49' : '19'}) in Billing` : "Upgrade to Pro — Instant Activation"}</span>
+              <span>{user ? `Upgrade to Pro ($${months === 3 ? '60' : '20'}) in Billing` : "Upgrade to Pro — Instant Activation"}</span>
               <ArrowRight className="w-4 h-4" />
-            </Link>
+            </button>
           </div>
 
           {/* Plan 3: Pay-As-You-Go Wallet & Enterprise */}
@@ -254,17 +274,36 @@ export default function LandingPricingWallet() {
               </ul>
             </div>
 
-            <Link
-              to={user ? "/workspace?tab=billing" : "/login"}
-              className="w-full py-3 rounded-2xl bg-white/[0.06] hover:bg-white/10 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors border border-white/10"
+            <button
+              type="button"
+              onClick={() => {
+                if (user) {
+                  navigate('/workspace?tab=billing');
+                } else {
+                  setAuthGateTarget('/workspace?tab=billing');
+                  setShowAuthGate(true);
+                }
+              }}
+              className="w-full py-3 rounded-2xl bg-white/[0.06] hover:bg-white/10 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors border border-white/10 cursor-pointer"
             >
               <span>{user ? "Manage Credit Wallet" : "Sign in for Wallet"}</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            </button>
           </div>
         </div>
 
         </div>
+
+      {/* ── Guest Login Pop-up Modal ── */}
+      <LoginGateModal
+        isOpen={showAuthGate}
+        onClose={() => setShowAuthGate(false)}
+        title="Sign In to Manage Billing & Plans"
+        subtitle="Create a free account or sign in to activate NetRoot AI Pro, manage wallet balances, and unlock 500+ frontier AI models."
+        badge="SECURE STRIPE CHECKOUT • INSTANT ACTIVATION"
+        feature="chat"
+        redirectUrl={authGateTarget}
+      />
     </section>
   );
 }

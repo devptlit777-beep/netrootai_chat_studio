@@ -12,7 +12,6 @@ import Stripe from 'stripe';
 import * as yaml from 'js-yaml';
 import { PLAN_LIMITS, canUseModel, canUseTokens, getPlanLimits, normalizeModel, normalizePlan, canUseImageGeneration, getModelImageLimit } from './planLimits.js';
 import { getAllModels, syncModelsFromOpenRouter, updateModelRecord, getGlobalSettings, updateGlobalSettings, bulkUpdateModels, getChangelog, initAutoSyncCron, getLocalRankings } from './modelsService.js';
-import { runFalGeneration } from './falService.js';
 import { recordSystemAlert, getSystemAlerts, markAlertAsRead, getAlertsSummary, registerSSEClient } from './alertsService.js';
 import {
     indexDocument,
@@ -20,6 +19,7 @@ import {
     formatRAGPromptContext,
     listDocuments,
     deleteDocument,
+    getDocumentPreview,
     indexChatMessage,
 } from './ragService.js';
 
@@ -32,6 +32,7 @@ import {
     getApiKeys,
     createApiKey,
     deleteApiKey,
+    revokeApiKey,
     toggleApiKeyStatus,
     getKeyAnalytics,
     getLogs as getWorkspaceLogs,
@@ -99,7 +100,34 @@ const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const VISION_MODELS = new Set([
     'qwen/qwen3.8-27b',
     'qwen/qwen3.6-27b',
+    'qwen/qwen-2.5-vl-72b-instruct',
+    'google/gemini-2.5-pro-preview',
+    'google/gemini-flash-1.5',
+    'google/gemini-pro-1.5',
+    'openai/gpt-4o',
+    'openai/gpt-4o-mini',
+    'anthropic/claude-3.5-sonnet',
+    'meta-llama/llama-3.2-11b-vision-preview',
+    'meta-llama/llama-3.2-90b-vision-preview',
 ]);
+
+const RETIRED_MODEL_FALLBACKS = {
+    'meta-llama/llama-3.1-8b-instruct:free': 'liquid/lfm-3-1.7b:free',
+    'meta-llama/llama-3.1-8b-instruct': 'meta-llama/llama-3.3-70b-instruct',
+    'meta-llama/llama-3-8b-instruct:free': 'liquid/lfm-3-1.7b:free',
+    'mistralai/mistral-7b-instruct:free': 'liquid/lfm-3-1.7b:free',
+    'google/gemma-7b-it:free': 'google/gemma-4-26b-a4b-it:free',
+    'qwen/qwen-2-7b-instruct:free': 'liquid/lfm-3-1.7b:free',
+};
+
+function isModelVisionCapable(modelId) {
+    if (!modelId) return false;
+    const lower = modelId.toLowerCase();
+    if (VISION_MODELS.has(modelId) || lower.includes('vision') || lower.includes('-vl') || lower.includes('gemini') || lower.includes('gpt-4o') || lower.includes('claude-3') || lower.includes('qwen3.8-27b')) {
+        return true;
+    }
+    return false;
+}
 
 function prepareGroqPrompt(promptText) {
     if (!promptText || typeof promptText !== 'string') return promptText;
@@ -108,6 +136,27 @@ function prepareGroqPrompt(promptText) {
     const head = promptText.slice(0, 1500);
     const tail = promptText.slice(-10000);
     return `${head}\n\n[...context compacted to fit model token limit...]\n\n${tail}`;
+}
+
+function prepareGroqMessages(messages) {
+    if (!Array.isArray(messages)) return messages;
+    let totalLen = messages.reduce((acc, m) => acc + (typeof m.content === 'string' ? m.content.length : 500), 0);
+    if (totalLen <= 12000) return messages;
+
+    const systemMsg = messages[0]?.role === 'system' ? messages[0] : null;
+    const lastMsg = messages[messages.length - 1];
+    let middleTurns = systemMsg ? messages.slice(1, -1) : messages.slice(0, -1);
+
+    while (middleTurns.length > 2 && totalLen > 12000) {
+        const dropped = middleTurns.shift();
+        totalLen -= (typeof dropped.content === 'string' ? dropped.content.length : 500);
+    }
+
+    return [
+        ...(systemMsg ? [systemMsg] : []),
+        ...middleTurns,
+        lastMsg,
+    ];
 }
 
 function formatCleanAiError(rawError) {
@@ -132,7 +181,7 @@ function formatCleanAiError(rawError) {
 const IMAGE_STUDIO_MODELS = new Set([
     'black-forest-labs/flux.1-schnell',
     'black-forest-labs/flux-2-klein-4b',
-]);
+    ]);
 const MAP_DAILY_LIMITS = { free: 20, pro: 100, enterprise: 200 };
 const mapUsageCounters = new Map();
 
@@ -187,6 +236,22 @@ function getSupabaseClient() {
     return createClient(url, key, { auth: { persistSession: false } });
 }
 
+async function getAuthenticatedUser(req) {
+    const authHeader = req?.headers?.['authorization'] || '';
+    if (!authHeader.startsWith('Bearer ')) return null;
+    const token = authHeader.slice(7).trim();
+    if (!token) return null;
+    const sb = getSupabaseClient();
+    if (!sb) return null;
+    try {
+        const { data: { user }, error } = await sb.auth.getUser(token);
+        if (error || !user?.email) return null;
+        return user;
+    } catch {
+        return null;
+    }
+}
+
 async function getEnabledUserPlugins(userId) {
     if (!userId) return [];
 
@@ -208,13 +273,28 @@ async function getEnabledUserPlugins(userId) {
     return data || [];
 }
 
+export function extractCleanUserPrompt(text) {
+    if (!text || typeof text !== 'string') return null;
+    let clean = text.trim();
+    if (clean.includes('[USER QUESTION]:')) {
+        const afterTag = clean.split('[USER QUESTION]:').pop().trim();
+        if (afterTag) return afterTag;
+    }
+    clean = clean
+        .replace(/\[RECALLED CONVERSATION MEMORY\][\s\S]*?(\[END OF RECALLED CONVERSATION MEMORY\]|$)/gi, '')
+        .replace(/\[DOCUMENT KNOWLEDGE CONTEXT\][\s\S]*?(\[END OF DOCUMENT KNOWLEDGE CONTEXT\]|$)/gi, '')
+        .trim();
+    return clean || text.trim();
+}
+
 async function recordUsage({ inputTokens, outputTokens, cachedTokens, latencyMs, model, userEmail, plan, prompt }) {
     const sb = getSupabaseClient();
     if (!sb) {
         console.warn('[usage] Supabase client not available — check VITE_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY env vars');
         return;
     }
-    const promptText = typeof prompt === 'string' ? prompt.trim() : String(prompt || '').trim();
+    const cleanPrompt = extractCleanUserPrompt(prompt);
+    const promptText = typeof cleanPrompt === 'string' ? cleanPrompt.trim() : String(cleanPrompt || '').trim();
     try {
         const { error } = await sb.from('usage_logs').insert({
             ts: Date.now(),
@@ -855,75 +935,6 @@ async function handleImageStudio(req, res) {
     } catch (e) {
         console.error('[image-studio] error:', e.message);
         sendJson(res, 500, { error: e.message }, req);
-    }
-}
-
-async function handleFalGenerate(req, res) {
-    const body = await readJson(req);
-    const { modelId, prompt, options = {} } = body;
-
-    if (!prompt) {
-        sendJson(res, 400, { error: 'Prompt is required.' }, req);
-        return;
-    }
-    if (!modelId) {
-        sendJson(res, 400, { error: 'modelId is required.' }, req);
-        return;
-    }
-
-    const { accessExpired, featureAccess } = await resolveUserPlan(req, body);
-    const isFree = modelId.includes('schnell') || modelId.includes('f5') || modelId.includes('whisper') || modelId.includes('cogvideo');
-    const userEmail = String(body.email || req.headers['x-user-email'] || '').trim().toLowerCase();
-    const estCost = modelId.includes('video') ? 0.25 : modelId.includes('audio') ? 0.05 : 0.048;
-
-    if (!isFree) {
-        if (accessExpired && !featureAccess?.['image-studio']) {
-            sendJson(res, 403, { error: 'Upgrade to Pro to generate with this model.' }, req);
-            return;
-        }
-        if (userEmail) {
-            const wallet = await getUserWallet(userEmail);
-            if (wallet.balance < estCost) {
-                sendJson(res, 402, {
-                    error: `Insufficient model credits (${wallet.balance.toFixed(2)}). Generating with this studio model requires at least ${estCost.toFixed(3)}. Please top up your wallet.`,
-                    requiresTopUp: true,
-                    walletBalance: wallet.balance,
-                    requiredAmount: estCost,
-                }, req);
-                return;
-            }
-        }
-    }
-
-    try {
-        const result = await runFalGeneration({
-            modelId,
-            prompt,
-            options,
-            falKey: process.env.FAL_KEY,
-        });
-        let remainingBalance = null;
-        if (!isFree && userEmail) {
-            const globalSettings = getGlobalSettings();
-            const marginPct = Number(globalSettings?.global_margin_percentage || 20);
-            const baseCost = estCost / (1 + marginPct / 100);
-            const profitUsd = estCost - baseCost;
-            const deductRes = await deductUserWallet({
-                email: userEmail,
-                model: modelId,
-                promptTokens: 0,
-                completionTokens: 0,
-                billedCost: estCost,
-                baseCost,
-                profitUsd,
-            });
-            remainingBalance = deductRes.balance;
-        }
-        sendJson(res, 200, { ...result, walletBalance: remainingBalance }, req);
-    } catch (err) {
-        console.error('[handleFalGenerate] Error:', err.message);
-        sendJson(res, 502, { error: err.message }, req);
-
     }
 }
 
@@ -1921,6 +1932,34 @@ function shouldTriggerWebSearch(prompt) {
     return hasSearchKeyword;
 }
 
+function shouldTriggerArxiv(prompt) {
+    if (!prompt || typeof prompt !== 'string') return false;
+    const p = prompt.trim().toLowerCase();
+
+    // Direct mention of arxiv or official arxiv ID format (e.g., 2305.12345 or 2305.12345v2)
+    if (p.includes('arxiv')) return true;
+    if (/\b\d{4}\.\d{4,5}(v\d+)?\b/.test(prompt)) return true;
+
+    // Academic search intent: requires BOTH a search verb AND an academic noun
+    const hasSearch = /\b(search|find|get|cite|look up|summarize|lookup)\b/i.test(p);
+    const hasAcademic = /\b(paper|papers|article|articles|study|studies|thesis|preprint|abstract|journal|research|publication)\b/i.test(p);
+
+    return hasSearch && hasAcademic;
+}
+
+function shouldTriggerJsonTransformer(prompt) {
+    if (!prompt || typeof prompt !== 'string') return false;
+    const p = prompt.trim().toLowerCase();
+
+    // Must explicitly mention JSON, YAML, or structured data format
+    const hasKey = /\b(json|yaml|yml|json5)\b/i.test(p);
+    const hasAction = /\b(validate|parse|format|convert|transform|beautify|minify|clean|prettify)\b/i.test(p);
+
+    if (hasKey && hasAction) return true;
+    if (hasKey && (/{[\s\S]*}/.test(prompt) || /\[[\s\S]*\]/.test(prompt))) return true;
+    return false;
+}
+
 // Orchestrator
 async function resolvePlugins(prompt, plugins, attachments) {
     if (!Array.isArray(plugins) || plugins.length === 0) return { pluginContext: '', imageUrl: null };
@@ -1952,9 +1991,13 @@ async function resolvePlugins(prompt, plugins, attachments) {
             const match = extractMathExpression(prompt);
             if (match) result = `Calculator result: ${runCalculator(match)}`;
         } else if (p.plugin_id === 'json-transformer') {
-            result = runJsonTransformer(prompt);
+            if (shouldTriggerJsonTransformer(prompt)) {
+                result = runJsonTransformer(prompt);
+            }
         } else if (p.plugin_id === 'arxiv') {
-            result = await runArxiv(prompt);
+            if (shouldTriggerArxiv(prompt)) {
+                result = await runArxiv(prompt);
+            }
         } else if (p.plugin_id === 'code-runner') {
             const codeMatch = prompt.match(/```(?:js|javascript)?\n([\s\S]*?)```/);
             if (codeMatch) result = `Code output:\n${runCodeRunner(codeMatch[1])}`;
@@ -1982,36 +2025,109 @@ async function resolvePlugins(prompt, plugins, attachments) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-function buildInput({ prompt, attachments, history, pluginContext, hasRagContext }) {
-    // If Vector DB recalled memory is already present, keep immediate history to the last turn (-2) to eliminate duplicate context
-    const historyWindow = hasRagContext ? -2 : -4;
+const UNIVERSAL_SYSTEM_PROMPT = [
+    'You are NetRoot AI, an intelligent, helpful, and versatile AI assistant.',
+    '- Always respond in the exact language, dialect, and script used by the user, matching their tone naturally. If they use colloquial or romanized text, mirror it fluently without unsolicited translation.',
+    '- Maintain complete continuity with the conversation history, preserving context, code, and instructions.',
+    '- Format technical, coding, and analytical answers with clean Markdown and syntax-highlighted code blocks. Always put a space after heading hashes (e.g. `## Title`, `### Section`), leave blank lines between sections, and indent sub-bullets (`  - `) properly in all languages (including Gujarati/Hindi). Keep casual chat conversational and direct without forced tables or quotes.',
+    '- Provide factually accurate and precise answers.',
+].join('\n');
+
+function buildChatMessages({ prompt, attachments, history, pluginContext, ragContext }) {
+    const messages = [];
+
+    let systemContent = UNIVERSAL_SYSTEM_PROMPT;
+    if (pluginContext) {
+        systemContent += `\n\n[Real-time Plugin / Search Data]:\n${pluginContext}`;
+    }
+    if (ragContext) {
+        systemContent += `\n\n[Recalled Conversation Memory]:\n${ragContext}`;
+    }
+    messages.push({ role: 'system', content: systemContent });
+
+    // Separate image attachments from non-image attachments
+    const imageAttachments = Array.isArray(attachments)
+        ? attachments.filter(f => (f.file_type?.startsWith('image/') || f.type?.startsWith('image/') || String(f.url || '').startsWith('data:image/')) && f.url)
+        : [];
+    const nonImageAttachments = Array.isArray(attachments)
+        ? attachments.filter(f => !((f.file_type?.startsWith('image/') || f.type?.startsWith('image/') || String(f.url || '').startsWith('data:image/')) && f.url))
+        : [];
+
+    const nonImgText = nonImageAttachments.length > 0
+        ? `\n\nAttachments:\n${nonImageAttachments.map(f => `- ${f.name} (${f.file_type || 'file'}): ${f.url || 'uploaded'}`).join('\n')}`
+        : '';
+    const textPrompt = (prompt || (imageAttachments.length > 0 ? 'Analyze this image in detail and extract all text.' : (nonImgText ? 'Describe the attached file(s).' : ''))) + nonImgText;
+
+    if (Array.isArray(history) && history.length > 0) {
+        let cleanHistory = history.map(msg => {
+            const role = msg.role === 'assistant' ? 'assistant' : 'user';
+            const cleanContent = typeof msg.content === 'string'
+                ? msg.content
+                    .replace(/__IMAGES__[\s\S]*?__IMAGES__/g, '')
+                    .replace(/__FILES__[\s\S]*?__FILES__/g, '')
+                    .replace(/__PPT_DECK__[\s\S]*?__PPT_DECK__/g, '')
+                    .replace(/__CITATIONS__[\s\S]*?__CITATIONS__/g, '')
+                    .trim()
+                : msg.content;
+            return { role, content: cleanContent };
+        }).filter(m => (typeof m.content === 'string' ? m.content.length > 0 : Boolean(m.content)));
+
+        // Avoid duplicating current user prompt if it was already appended to history
+        if (cleanHistory.length > 0) {
+            const lastMsg = cleanHistory[cleanHistory.length - 1];
+            if (lastMsg.role === 'user' && typeof lastMsg.content === 'string' && (lastMsg.content === (prompt || '').trim() || lastMsg.content === textPrompt.trim())) {
+                cleanHistory.pop();
+            }
+        }
+
+        // Keep last 10 messages (5 complete turns) uncut without destructive character truncation
+        cleanHistory = cleanHistory.slice(-10);
+
+        for (const msg of cleanHistory) {
+            messages.push(msg);
+        }
+    }
+
+    // Multimodal payload: OpenAI / OpenRouter standard image_url content blocks
+    if (imageAttachments.length > 0) {
+        const userContent = [{ type: 'text', text: textPrompt }];
+        for (const img of imageAttachments) {
+            userContent.push({
+                type: 'image_url',
+                image_url: { url: img.url }
+            });
+        }
+        messages.push({ role: 'user', content: userContent });
+    } else {
+        messages.push({ role: 'user', content: textPrompt });
+    }
+
+    return messages;
+}
+
+function buildInput({ prompt, attachments, history, pluginContext, hasRagContext, ragContext }) {
+    const attachmentText = Array.isArray(attachments) && attachments.length > 0
+        ? `\n\nAttachments:\n${attachments.map(f => `- ${f.name} (${f.file_type || 'file'}): ${f.url || 'uploaded'}`).join('\n')}`
+        : '';
+    const userPrompt = (prompt || (attachmentText ? 'Describe the attached file(s).' : '')) + attachmentText;
+
     const previousMessages = Array.isArray(history)
-        ? history.slice(historyWindow).map(msg => {
+        ? history.slice(-8).map(msg => {
             const clean = String(msg.content || '')
                 .replace(/^__IMAGES__[\s\S]*?__IMAGES__/, '')
                 .replace(/__PPT_DECK__[\s\S]*?__PPT_DECK__/, '')
                 .replace(/__CITATIONS__[\s\S]*?__CITATIONS__/, '')
                 .trim();
-            // User query kept up to 300 chars; Assistant previous responses condensed to a crisp 180 chars gist
-            const condensed = msg.role === 'assistant'
-                ? (clean.length > 180 ? clean.slice(0, 180) + '...' : clean)
-                : (clean.length > 300 ? clean.slice(0, 300) + '...' : clean);
-            return `${msg.role}: ${condensed}`;
-        }).join('\n\n')
+            return `${msg.role}: ${clean}`;
+        }).filter(Boolean).join('\n\n')
         : '';
-    const attachmentText = Array.isArray(attachments) && attachments.length > 0
-        ? `\n\nAttachments:\n${attachments.map(f => `- ${f.name} (${f.file_type || 'file'}): ${f.url || 'uploaded'}`).join('\n')}`
-        : '';
-    const userPrompt = prompt || (attachmentText ? 'Describe the attached file(s).' : '');
+
     return [
-        'You are Netroot AI assistant. Answer clearly, accurately, and concisely.',
-        'Format with clean markdown, short paragraphs, or bullet points.',
-        'Avoid conversational filler, repetitive introductions, and wordy conclusions.',
-        'Never repeat characters, excessive whitespace, or blank formatting loops in non-English or Indic scripts.',
-        'Match response length to the query: keep general answers concise and to the point (around 150-300 words). Provide exhaustive depth only when the user explicitly asks for detailed explanations, comprehensive essays, or complete code.',
-        pluginContext ? `IMPORTANT: Real-time search/plugin data is provided below. You MUST use it accurately:\n${pluginContext}` : '',
-        previousMessages ? `Conversation so far:\n${previousMessages}` : '',
-        `User prompt:\n${userPrompt}${attachmentText}`,
+        UNIVERSAL_SYSTEM_PROMPT,
+        pluginContext ? `IMPORTANT: Real-time search/plugin data is provided below:\n${pluginContext}` : '',
+        ragContext ? `Recalled conversation memory:\n${ragContext}` : '',
+        previousMessages ? `Conversation history:\n${previousMessages}` : '',
+        `User:\n${userPrompt}`,
     ].filter(Boolean).join('\n\n');
 }
 
@@ -2181,7 +2297,7 @@ async function pipeStreamToClient({
                 prompt,
             }).catch(() => {});
             if (!isModelFree(model) && (email || userId)) {
-                const globalSettings = getGlobalSettings();
+                const globalSettings = await getGlobalSettings();
                 const marginPct = Number(globalSettings?.global_margin_percentage || 20);
                 const { baseCost, netrootProfit, billedCost } = calculateModelCost(
                     model,
@@ -2245,7 +2361,8 @@ async function handleChat(req, res) {
         return;
     }
 
-    const selectedModel = normalizeModel(body.model || process.env.GROQ_MODEL || process.env.OPENAI_MODEL || 'openai/gpt-oss-20b');
+    const rawRequestedModel = normalizeModel(body.model || process.env.GROQ_MODEL || process.env.OPENAI_MODEL || 'openai/gpt-oss-20b');
+    const selectedModel = RETIRED_MODEL_FALLBACKS[rawRequestedModel] || rawRequestedModel;
 
     // 🔒 Enforce Universal Workspace Guardrails in Chat Studio (Budget Cap, RPM, Blocked Providers/Models, Toxicity, PII Masking)
     const wsId = body.workspace_id || req.headers['x-workspace-id'] || (email ? getWorkspaces(email)?.activeWorkspaceId : 'ws_default') || 'ws_default';
@@ -2295,7 +2412,7 @@ async function handleChat(req, res) {
             userId,
             workspaceId: wsId,
             limit: 2,
-            threshold: 0.40,
+            threshold: 0.70,
         });
 
         if (matchedChunks.length > 0) {
@@ -2387,7 +2504,8 @@ async function handleChat(req, res) {
         return;
     }
 
-    const builtPrompt = buildInput({ ...body, pluginContext, hasRagContext: Boolean(ragContext) });
+    const builtPrompt = buildInput({ ...body, pluginContext, hasRagContext: Boolean(ragContext), ragContext });
+    const chatMessages = buildChatMessages({ prompt: body.prompt, attachments: body.attachments, history: body.history, pluginContext, ragContext });
 
     if (AI_PROVIDER === 'google') {
         const googleApiKey = process.env.GOOGLE_API_KEY;
@@ -2418,11 +2536,18 @@ async function handleChat(req, res) {
     // Route OpenRouter catalog models using OPENROUTER_API_KEY
     const GROQ_NATIVE_MODELS = new Set([
         'openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'allam-2-7b',
-        'qwen/qwen3.8-27b', 'whisper-large-v3', 'whisper-large-v3-turbo'
+        'whisper-large-v3', 'whisper-large-v3-turbo'
     ]);
 
-    if (process.env.OPENROUTER_API_KEY && !GROQ_NATIVE_MODELS.has(selectedModel)) {
-        const isPaidModel = !isModelFree(selectedModel);
+    const hasImageAttachments = Array.isArray(body.attachments) && body.attachments.some(f => (f.file_type?.startsWith('image/') || f.type?.startsWith('image/') || String(f.url || '').startsWith('data:image/')) && f.url);
+    const isGroqNative = !hasImageAttachments && GROQ_NATIVE_MODELS.has(selectedModel);
+
+    if (process.env.OPENROUTER_API_KEY && !isGroqNative) {
+        const actualOrModel = (selectedModel === 'qwen/qwen3.8-27b' || selectedModel === 'qwen/qwen3.6-27b')
+            ? 'qwen/qwen-2.5-vl-72b-instruct'
+            : (hasImageAttachments && !isModelVisionCapable(selectedModel) ? 'qwen/qwen-2.5-vl-72b-instruct' : selectedModel);
+
+        const isPaidModel = !isModelFree(selectedModel) && !isModelFree(actualOrModel);
         if (isPaidModel && email) {
             const wallet = await getUserWallet(email);
             if (wallet.balance < 0.001) {
@@ -2436,7 +2561,7 @@ async function handleChat(req, res) {
         }
         const isStreaming = Boolean(body.stream);
         const orStart = Date.now();
-        console.log('[chat] routing to model engine | model:', selectedModel, '| streaming:', isStreaming, '| prompt:', body.prompt?.slice(0, 80));
+        console.log('[chat] routing to model engine | model:', actualOrModel, '(requested:', selectedModel, ') | streaming:', isStreaming, '| images:', hasImageAttachments, '| prompt:', body.prompt?.slice(0, 80));
         try {
             const orResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {
                 method: 'POST',
@@ -2447,8 +2572,8 @@ async function handleChat(req, res) {
                     'X-Title': 'NetRoot AI Studio',
                 },
                 body: JSON.stringify({
-                    model: selectedModel,
-                    messages: [{ role: 'user', content: builtPrompt }],
+                    model: actualOrModel,
+                    messages: chatMessages,
                     stream: isStreaming,
                 }),
             });
@@ -2486,8 +2611,8 @@ async function handleChat(req, res) {
                             'X-Title': 'NetRoot AI Studio',
                         },
                         body: JSON.stringify({
-                            model: selectedModel,
-                            messages: [{ role: 'user', content: builtPrompt }],
+                            model: actualOrModel,
+                            messages: chatMessages,
                             stream: isStreaming,
                         }),
                     });
@@ -2539,15 +2664,15 @@ async function handleChat(req, res) {
                     try {
                         const fallbackModel = 'openai/gpt-oss-20b';
                         const fbStart = Date.now();
-                        const groqPrompt = prepareGroqPrompt(builtPrompt);
+                        const groqMessages = prepareGroqMessages(chatMessages);
                         const groqRes = await fetch(GROQ_CHAT_URL, {
                             method: 'POST',
                             headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 model: fallbackModel,
-                                messages: [{ role: 'user', content: groqPrompt }],
+                                messages: groqMessages,
                                 stream: isStreaming,
-                                max_tokens: 2048,
+                                max_tokens: 4096,
                                 frequency_penalty: 0.3,
                                 presence_penalty: 0.2,
                             }),
@@ -2628,7 +2753,7 @@ async function handleChat(req, res) {
                     prompt,
                 });
                 if (!isModelFree(selectedModel) && email) {
-                    const globalSettings = getGlobalSettings();
+                    const globalSettings = await getGlobalSettings();
                     const marginPct = Number(globalSettings?.global_margin_percentage || 20);
                     const { baseCost, netrootProfit, billedCost } = calculateModelCost(
                         selectedModel,
@@ -2664,15 +2789,15 @@ async function handleChat(req, res) {
                 try {
                     const fallbackModel = 'openai/gpt-oss-20b';
                     const fbStart = Date.now();
-                    const groqPrompt = prepareGroqPrompt(builtPrompt);
+                    const groqMessages = prepareGroqMessages(chatMessages);
                     const groqRes = await fetch(GROQ_CHAT_URL, {
                         method: 'POST',
                         headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             model: fallbackModel,
-                            messages: [{ role: 'user', content: groqPrompt }],
+                            messages: groqMessages,
                             stream: isStreaming,
-                            max_tokens: 2048,
+                            max_tokens: 4096,
                             frequency_penalty: 0.3,
                             presence_penalty: 0.2,
                         }),
@@ -2744,7 +2869,7 @@ async function handleChat(req, res) {
                 body: JSON.stringify({
                     model: groqModel,
                     messages: [{ role: 'user', content: `${textPrompt}\n\n(Image attached: ${imageAttachments.map(a => a.url).join(', ')})` }],
-                    max_tokens: 2048,
+                    max_tokens: 4096,
                     frequency_penalty: 0.3,
                     presence_penalty: 0.2,
                 }),
@@ -2787,7 +2912,7 @@ async function handleChat(req, res) {
             const groqResponse = await fetch(GROQ_CHAT_URL, {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${groqApiKey}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ model: groqModel, messages: [{ role: 'user', content: userContent }], max_tokens: 2048, frequency_penalty: 0.3, presence_penalty: 0.2 }),
+                body: JSON.stringify({ model: groqModel, messages: [{ role: 'user', content: userContent }], max_tokens: 4096, frequency_penalty: 0.3, presence_penalty: 0.2 }),
             });
             const data = await groqResponse.json().catch(() => ({}));
             console.log('[chat] vision response status:', groqResponse.status, '| data:', JSON.stringify(data).slice(0, 200));
@@ -2804,7 +2929,7 @@ async function handleChat(req, res) {
             return;
         }
 
-        const groqPrompt = prepareGroqPrompt(builtPrompt);
+        const groqMessages = prepareGroqMessages(chatMessages);
 
         // Text-only path
         if (isStreaming) {
@@ -2813,9 +2938,9 @@ async function handleChat(req, res) {
                 headers: { Authorization: `Bearer ${groqApiKey}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     model: groqModel,
-                    messages: [{ role: 'user', content: groqPrompt }],
+                    messages: groqMessages,
                     stream: true,
-                    max_tokens: 2048,
+                    max_tokens: 4096,
                     frequency_penalty: 0.3,
                     presence_penalty: 0.2,
                 }),
@@ -2842,8 +2967,8 @@ async function handleChat(req, res) {
             headers: { Authorization: `Bearer ${groqApiKey}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 model: groqModel,
-                messages: [{ role: 'user', content: groqPrompt }],
-                max_tokens: 2048,
+                messages: groqMessages,
+                max_tokens: 4096,
                 frequency_penalty: 0.3,
                 presence_penalty: 0.2,
             }),
@@ -3216,17 +3341,17 @@ function subscriptionSummary(subscription, fallbackPlan = 'free', freeTrialEndsA
     const expired = Boolean(periodEnd && new Date(periodEnd).getTime() <= Date.now());
     const active = paidPlan && !expired && ['active', 'trialing', 'past_due'].includes(subscription?.status || 'active');
 
-    const freeTrialExpired = !paidPlan && Boolean(freeTrialEndsAt && new Date(freeTrialEndsAt).getTime() <= Date.now());
+    // Free tier is a permanent active tier with standard daily quotas (50,000 tokens/day, 20+ Free models, 2 PPTs)
     return {
         plan,
         effective_plan: active ? plan : 'free',
-        plan_status: active || (!paidPlan && !freeTrialExpired) ? 'active' : 'expired',
-        current_period_end: paidPlan ? periodEnd : freeTrialEndsAt,
+        plan_status: active ? 'active' : 'free',
+        current_period_end: paidPlan ? periodEnd : null,
         auto_renew: Boolean(active && !subscription?.cancel_at_period_end),
         cancel_at_period_end: Boolean(active && subscription?.cancel_at_period_end),
         subscription_status: subscription?.status || (paidPlan ? 'active' : 'free'),
         interval_months: intervalMonths,
-        access_expired: !active && (paidPlan || freeTrialExpired),
+        access_expired: !active && paidPlan && expired,
     };
 }
 
@@ -3247,6 +3372,28 @@ async function applyCheckoutRenewalPreference(stripe, subscription, autoRenew) {
     return stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: true });
 }
 
+async function getUserPlanByEmail(email) {
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceRoleKey || !email) return 'free';
+
+    try {
+        const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
+        const { data: { users } } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        const found = users?.find(u => u.email?.toLowerCase() === email.toLowerCase());
+        if (!found) return 'free';
+
+        const [{ data: profile }, { data: subscription }] = await Promise.all([
+            supabase.from('profiles').select('plan, free_trial_ends_at').eq('id', found.id).single(),
+            supabase.from('subscriptions').select('plan, status, current_period_end, interval_months').eq('user_id', found.id).maybeSingle(),
+        ]);
+        const summary = subscriptionSummary(subscription, profile?.plan || 'free', profile?.free_trial_ends_at);
+        return summary.effective_plan || 'free';
+    } catch {
+        return 'free';
+    }
+}
+
 async function handleCreateWalletTopUp(req, res) {
     const body = await readJson(req);
     const email = String(body.email || '').trim().toLowerCase();
@@ -3254,6 +3401,16 @@ async function handleCreateWalletTopUp(req, res) {
     if (!email) { sendJson(res, 400, { error: 'email is required.' }); return; }
     if (isNaN(amount) || amount < 1 || amount > 1000) {
         sendJson(res, 400, { error: 'Please enter a valid top-up amount between $1 and $1,000.' });
+        return;
+    }
+
+    // Strict Pro Verification: Wallet Top-Up is exclusive to Pro / Enterprise tier
+    const effectivePlan = await getUserPlanByEmail(email);
+    const isPro = effectivePlan === 'pro' || effectivePlan === 'enterprise';
+    if (!isPro) {
+        sendJson(res, 403, {
+            error: 'Wallet top-up is exclusive to Pro members. Please upgrade to Pro first to add model credits and unlock frontier AI models.'
+        });
         return;
     }
 
@@ -3292,18 +3449,48 @@ async function handleCreateWalletTopUp(req, res) {
 
 async function handleGetWalletBalance(req, res) {
     const url = new URL(req.url, 'http://127.0.0.1');
-    const email = url.searchParams.get('email');
-    if (!email) { sendJson(res, 400, { error: 'email is required.' }); return; }
-    const wallet = await getUserWallet(email);
-    sendJson(res, 200, wallet);
+    const requestedEmail = (url.searchParams.get('email') || '').trim().toLowerCase();
+
+    const authUser = await getAuthenticatedUser(req);
+    const authHeader = req.headers['authorization'] || '';
+
+    if (authHeader.startsWith('Bearer ') && !authUser) {
+        sendJson(res, 401, { error: 'Your session is no longer valid. Sign in again.' }, req);
+        return;
+    }
+
+    if (authUser && requestedEmail && authUser.email.toLowerCase() !== requestedEmail) {
+        sendJson(res, 403, { error: 'Forbidden: You cannot access another user\'s wallet.' }, req);
+        return;
+    }
+
+    const effectiveEmail = authUser?.email?.toLowerCase() || requestedEmail;
+    if (!effectiveEmail) { sendJson(res, 400, { error: 'email is required or authentication session is missing.' }, req); return; }
+    const wallet = await getUserWallet(effectiveEmail);
+    sendJson(res, 200, wallet, req);
 }
 
 async function handleGetWalletTransactions(req, res) {
     const url = new URL(req.url, 'http://127.0.0.1');
-    const email = url.searchParams.get('email');
-    if (!email) { sendJson(res, 400, { error: 'email is required.' }); return; }
-    const transactions = await getUserWalletTransactions(email);
-    sendJson(res, 200, { transactions });
+    const requestedEmail = (url.searchParams.get('email') || '').trim().toLowerCase();
+
+    const authUser = await getAuthenticatedUser(req);
+    const authHeader = req.headers['authorization'] || '';
+
+    if (authHeader.startsWith('Bearer ') && !authUser) {
+        sendJson(res, 401, { error: 'Your session is no longer valid. Sign in again.' }, req);
+        return;
+    }
+
+    if (authUser && requestedEmail && authUser.email.toLowerCase() !== requestedEmail) {
+        sendJson(res, 403, { error: 'Forbidden: You cannot access another user\'s transactions.' }, req);
+        return;
+    }
+
+    const effectiveEmail = authUser?.email?.toLowerCase() || requestedEmail;
+    if (!effectiveEmail) { sendJson(res, 400, { error: 'email is required or authentication session is missing.' }, req); return; }
+    const transactions = await getUserWalletTransactions(effectiveEmail);
+    sendJson(res, 200, { transactions }, req);
 }
 
 async function handleCreateCheckout(req, res) {
@@ -3319,18 +3506,18 @@ async function handleCreateCheckout(req, res) {
     const stripe = new Stripe(stripeKey);
     const origin = req.headers?.origin || (IS_VPS ? 'https://netrootai.tech' : 'http://localhost:5173');
 
-    // 1 month = $19 ($12 credits), 3 months = $49 ($35 credits), other months = $19 * months
-    let unitAmountInCents = 1900;
-    let includedCredits = 12;
+    // 1 month = $20 ($10 credits), 3 months = $60 ($30 credits), other months = $20 * months
+    let unitAmountInCents = 2000;
+    let includedCredits = 10;
     if (months === 3) {
-        unitAmountInCents = 4900;
-        includedCredits = 35;
+        unitAmountInCents = 6000;
+        includedCredits = 30;
     } else if (months === 1) {
-        unitAmountInCents = 1900;
-        includedCredits = 12;
+        unitAmountInCents = 2000;
+        includedCredits = 10;
     } else {
-        unitAmountInCents = 1900 * months;
-        includedCredits = 12 * months;
+        unitAmountInCents = 2000 * months;
+        includedCredits = 10 * months;
     }
 
     const lineItems = [{
@@ -3371,7 +3558,23 @@ async function handleCreateCheckout(req, res) {
 }
 
 async function handleCancelSubscription(req, res) {
-    const { email } = await readJson(req);
+    const { email: rawEmail } = await readJson(req);
+    const requestedEmail = String(rawEmail || '').trim().toLowerCase();
+
+    const authUser = await getAuthenticatedUser(req);
+    const authHeader = req.headers['authorization'] || '';
+
+    if (authHeader.startsWith('Bearer ') && !authUser) {
+        sendJson(res, 401, { error: 'Your session is no longer valid. Sign in again.' }, req);
+        return;
+    }
+
+    if (authUser && requestedEmail && authUser.email.toLowerCase() !== requestedEmail) {
+        sendJson(res, 403, { error: 'Forbidden: You cannot cancel another user\'s subscription.' }, req);
+        return;
+    }
+
+    const email = authUser?.email?.toLowerCase() || requestedEmail;
     if (!email) { sendJson(res, 400, { error: 'email is required.' }); return; }
 
     const supabaseUrl = process.env.VITE_SUPABASE_URL;
@@ -3448,8 +3651,23 @@ async function handleCancelSubscription(req, res) {
 }
 
 async function handleResumeSubscription(req, res) {
-    const { email } = await readJson(req);
-    const normalizedEmail = email?.trim().toLowerCase();
+    const { email: rawEmail } = await readJson(req);
+    const requestedEmail = String(rawEmail || '').trim().toLowerCase();
+
+    const authUser = await getAuthenticatedUser(req);
+    const authHeader = req.headers['authorization'] || '';
+
+    if (authHeader.startsWith('Bearer ') && !authUser) {
+        sendJson(res, 401, { error: 'Your session is no longer valid. Sign in again.' }, req);
+        return;
+    }
+
+    if (authUser && requestedEmail && authUser.email.toLowerCase() !== requestedEmail) {
+        sendJson(res, 403, { error: 'Forbidden: You cannot resume another user\'s subscription.' }, req);
+        return;
+    }
+
+    const normalizedEmail = (authUser?.email?.toLowerCase() || requestedEmail);
     if (!normalizedEmail) { sendJson(res, 400, { error: 'email is required.' }); return; }
 
     const supabaseUrl = process.env.VITE_SUPABASE_URL;
@@ -3621,7 +3839,7 @@ async function handleVerifySession(req, res) {
     } catch { /* best-effort */ }
 
     // Auto credit wallet if subscription includes wallet credits
-    const includedCredits = Number(session.metadata?.included_credits || (plan === 'pro' ? 12 : 0));
+    const includedCredits = Number(session.metadata?.included_credits || (plan === 'pro' ? 10 : 0));
     if (includedCredits > 0 && email) {
         try {
             await creditUserWallet(email, includedCredits, {
@@ -3636,7 +3854,7 @@ async function handleVerifySession(req, res) {
 
     console.log(`[stripe] verified session ${session_id} → ${email} upgraded to ${plan}`);
     const months = Number(session.metadata?.months || 1);
-    const planCost = months === 3 ? 49 : 19;
+    const planCost = months === 3 ? 60 : 20;
     sendPaymentReceiptEmail({
         email,
         full_name: found.raw_user_meta_data?.full_name || found.user_metadata?.full_name,
@@ -3746,7 +3964,7 @@ async function handleStripeWebhook(req, res) {
         });
 
         // Credit plan wallet credits
-        const includedCredits = Number(session.metadata?.included_credits || (plan === 'pro' ? 12 : 0));
+        const includedCredits = Number(session.metadata?.included_credits || (plan === 'pro' ? 10 : 0));
         if (includedCredits > 0 && email) {
             try {
                 await creditUserWallet(email, includedCredits, {
@@ -3760,7 +3978,7 @@ async function handleStripeWebhook(req, res) {
         }
 
         const months = Number(session.metadata?.months || 1);
-        const planCost = months === 3 ? 49 : 19;
+        const planCost = months === 3 ? 60 : 20;
         sendPaymentReceiptEmail({
             email,
             plan,
@@ -3783,6 +4001,19 @@ async function handleStripeWebhook(req, res) {
                 stripe_subscription_id: subId,
                 ...stripeSubscriptionData(sub),
             });
+
+            // Credit recurring monthly $10 allowance upon cycle renewal
+            if (invoice.billing_reason === 'subscription_cycle') {
+                try {
+                    await creditUserWallet(email, 10, {
+                        stripeSessionId: invoice.id,
+                        note: 'Monthly Pro subscription renewal credits ($10)',
+                    });
+                    console.log(`[stripe webhook] Auto credited renewal $10 to ${email} for invoice ${invoice.id}`);
+                } catch (crErr) {
+                    console.warn('[stripe webhook] renewal creditUserWallet warning:', crErr.message);
+                }
+            }
         }
     }
 
@@ -3804,37 +4035,9 @@ async function handleStripeWebhook(req, res) {
 }
 
 async function handleUpgradePlan(req, res) {
-    const { email, cardNumber, expiry, cvc } = await readJson(req);
-    if (!email) { sendJson(res, 400, { error: 'email is required.' }); return; }
-    if (!cardNumber || cardNumber.replace(/\s/g, '').length !== 16) {
-        sendJson(res, 400, { error: 'Invalid card number.' }); return;
-    }
-    if (!expiry || !/^\d{2}\/\d{2}$/.test(expiry)) {
-        sendJson(res, 400, { error: 'Invalid expiry (MM/YY).' }); return;
-    }
-    if (!cvc || !/^\d{3,4}$/.test(cvc)) {
-        sendJson(res, 400, { error: 'Invalid CVC.' }); return;
-    }
-
-    const supabaseUrl = process.env.VITE_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!supabaseUrl || !serviceRoleKey) {
-        sendJson(res, 500, { error: 'Supabase credentials missing.' }); return;
-    }
-
-    const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
-
-    // Fetch user id directly from auth.users using admin API
-    const { data: { users }, error: listErr } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (listErr) { sendJson(res, 500, { error: listErr.message }); return; }
-
-    const found = users.find(u => u.email?.toLowerCase() === email.toLowerCase());
-    if (!found) { sendJson(res, 404, { error: 'User not found.' }); return; }
-
-    const { error: updateErr } = await supabase.from('profiles').update({ plan: 'pro' }).eq('id', found.id);
-    if (updateErr) { sendJson(res, 500, { error: updateErr.message }); return; }
-
-    sendJson(res, 200, { plan: 'pro' });
+    sendJson(res, 400, {
+        error: 'Direct card upgrade is deprecated for security. Please use the official Stripe checkout at /pricing or /api/create-checkout.'
+    }, req);
 }
 
 async function handleAdminUserDetail(req, res) {
@@ -3874,7 +4077,8 @@ async function handleAdminUserDetail(req, res) {
 
     const sum = arr => arr.reduce((s, e) => s + e.inputTokens + e.outputTokens, 0);
 
-    const marginPct = Number(getGlobalSettings()?.global_margin_percentage || 20);
+    const globalSettings = await getGlobalSettings();
+    const marginPct = Number(globalSettings?.global_margin_percentage || 20);
     const perModel = {};
     let totalBaseCost30d = 0;
     let totalProfit30d = 0;
@@ -3906,7 +4110,7 @@ async function handleAdminUserDetail(req, res) {
     // Recent queries with throughput & latency (last 30d, max 100)
     const queries = entries30d.slice(0, 100).map(e => ({
         ts: e.ts,
-        prompt: e.prompt ? e.prompt.slice(0, 200) : null,
+        prompt: e.prompt ? extractCleanUserPrompt(e.prompt).slice(0, 200) : null,
         model: e.model,
         inputTokens: e.inputTokens,
         outputTokens: e.outputTokens,
@@ -3921,6 +4125,7 @@ async function handleAdminUserDetail(req, res) {
     ]);
 
     sendJson(res, 200, {
+        marginPercentage: marginPct,
         subscription: subscriptionSummary(subscription, profile?.plan || 'free', profile?.free_trial_ends_at),
         feature_access: profile?.feature_access || {},
         tokens24h: sum(entries24h),
@@ -4086,7 +4291,8 @@ async function handleAdminUsers(req, res) {
     const since30d = Date.now() - 30 * 86400000;
     const allEntries = await queryUsage({ since: since30d });
     const perUserTokens = {};
-    const marginPct = Number(getGlobalSettings()?.global_margin_percentage || 20);
+    const globalSettings = await getGlobalSettings();
+    const marginPct = Number(globalSettings?.global_margin_percentage || 20);
 
     const perUserUsageCalc = {};
     for (const entry of allEntries) {
@@ -4580,13 +4786,24 @@ async function handleWorkspaceRoute(req, res) {
     const parsed = new URL(req.url, 'http://127.0.0.1');
     const path = parsed.pathname;
     const wsId = parsed.searchParams.get('workspaceId') || undefined;
-    const userEmail = (req.headers['x-user-email'] || parsed.searchParams.get('userEmail') || '').trim().toLowerCase();
-    const userId = req.headers['x-user-id'] || parsed.searchParams.get('userId') || undefined;
-    const { accessExpired, featureAccess } = await resolveUserPlan(req, { email: userEmail });
-    if (accessExpired && !featureAccess?.['project-settings']) {
-        sendJson(res, 403, { error: 'Project settings require an active plan or an admin-granted feature access.' }, req);
+
+    const authUser = await getAuthenticatedUser(req);
+    const authHeader = req.headers['authorization'] || '';
+
+    if (authHeader.startsWith('Bearer ') && !authUser) {
+        sendJson(res, 401, { error: 'Your session is no longer valid. Sign in again.' }, req);
         return;
     }
+
+    let userEmail = (req.headers['x-user-email'] || parsed.searchParams.get('userEmail') || '').trim().toLowerCase();
+    let userId = req.headers['x-user-id'] || parsed.searchParams.get('userId') || undefined;
+
+    if (authUser?.email) {
+        userEmail = authUser.email.toLowerCase();
+        userId = authUser.id || userId;
+    }
+
+    const { plan: userPlan } = await resolveUserPlan(req, { email: userEmail });
 
     if (req.method === 'GET' && path === '/api/workspace/bootstrap') {
         const data = getWorkspaceBootstrapData(wsId, userEmail, userId);
@@ -4635,6 +4852,16 @@ async function handleWorkspaceRoute(req, res) {
         const body = await readJson(req);
         const updated = toggleApiKeyStatus(body.keyId, userEmail, userId);
         sendJson(res, 200, { success: true, key: updated }, req);
+        return;
+    }
+    if (req.method === 'POST' && path === '/api/workspace/keys/revoke') {
+        const body = await readJson(req);
+        try {
+            const revoked = revokeApiKey(body.keyId, userEmail, userId);
+            sendJson(res, 200, { success: true, key: revoked }, req);
+        } catch (e) {
+            sendJson(res, 400, { error: e.message }, req);
+        }
         return;
     }
     if (req.method === 'POST' && path === '/api/workspace/keys/delete') {
@@ -5162,8 +5389,10 @@ async function handleAdminUsageAnalytics(req, res) {
             modelMap[model].requestsCount += 1;
         }
 
+        const globalSettings = await getGlobalSettings();
+        const marginPct = Number(globalSettings?.global_margin_percentage || 20);
         const clientChatSpend = Number(totalOpenRouterSpend.toFixed(5));
-        const clientChatProfit = Number((totalOpenRouterSpend * 0.20).toFixed(5));
+        const clientChatProfit = Number((totalOpenRouterSpend * (marginPct / 100)).toFixed(5));
         const internalDevSpend = Number(Math.max(0, liveKeyTotalUsage - clientChatSpend).toFixed(5));
 
         // Filter out purely $0 users from OpenRouter table (Groq/Free users)
@@ -5200,6 +5429,7 @@ async function handleAdminUsageAnalytics(req, res) {
 
         sendJson(res, 200, {
             success: true,
+            marginPct,
             liveKeyTotalUsage: Number(liveKeyTotalUsage.toFixed(4)),
             liveKeyRemaining: Number(liveKeyRemaining.toFixed(2)),
             liveKeyTotalCredits: Number(liveKeyTotalCredits.toFixed(2)),
@@ -5235,6 +5465,31 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'POST' && (req.url === '/api/v1/chat/completions' || req.url === '/v1/chat/completions')) {
         try { await handleDeveloperGatewayRoute(req, res); } catch (e) { sendJson(res, 500, { error: e.message }, req); }
+        return;
+    }
+    if (req.method === 'POST' && (req.url === '/api/v1/embeddings' || req.url === '/v1/embeddings')) {
+        try {
+            const token = req.headers['authorization']?.replace(/^Bearer\s+/i, '').trim();
+            if (!token || !token.startsWith('nr-live-')) {
+                sendJson(res, 401, { error: { message: 'Invalid or missing NetRoot AI API key.', type: 'invalid_request_error', code: 'invalid_api_key' } }, req);
+                return;
+            }
+            const body = await readJson(req);
+            const embRes = await fetch('https://openrouter.ai/api/v1/embeddings', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+                    'Content-Type': 'application/json',
+                    'HTTP-Referer': 'https://netrootai.tech',
+                    'X-Title': 'NetRoot AI Studio',
+                },
+                body: JSON.stringify(body),
+            });
+            const data = await embRes.json().catch(() => ({ error: 'Upstream embeddings error' }));
+            sendJson(res, embRes.status, data, req);
+        } catch (e) {
+            sendJson(res, 500, { error: e.message }, req);
+        }
         return;
     }
     if (req.method === 'GET' && (req.url === '/api/v1/models' || req.url === '/v1/models')) {
@@ -5294,6 +5549,19 @@ const server = createServer(async (req, res) => {
     // ── RAG / Document Analysis Routes ────────────────────────────────────
     if (req.method === 'POST' && req.url === '/api/rag/upload') {
         try { await handleRagUpload(req, res); } catch (e) { sendJson(res, 500, { error: e.message }); }
+        return;
+    }
+    if (req.method === 'GET' && req.url.startsWith('/api/rag/preview')) {
+        try {
+            const urlObj = new URL(req.url, 'http://127.0.0.1');
+            const fileName = urlObj.searchParams.get('fileName') || '';
+            const threadId = urlObj.searchParams.get('thread_id') || null;
+            const url = urlObj.searchParams.get('url') || null;
+            const preview = await getDocumentPreview({ fileName, threadId, url });
+            sendJson(res, 200, preview, req);
+        } catch (e) {
+            sendJson(res, 500, { error: e.message }, req);
+        }
         return;
     }
     if (req.method === 'GET' && req.url.startsWith('/api/rag/documents')) {
@@ -5449,10 +5717,6 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'POST' && req.url === '/api/video-generation') {
         try { await handleVideoGeneration(req, res); } catch (e) { console.error('[video-generation]', e); sendJson(res, 500, { error: e.message }, req); }
-        return;
-    }
-    if (req.method === 'POST' && (req.url === '/api/media/generate' || req.url === '/api/fal/generate')) {
-        try { await handleFalGenerate(req, res); } catch (e) { console.error('[media-generate]', e); sendJson(res, 500, { error: e.message }, req); }
         return;
     }
     const parsedReqUrl = new URL(req.url, 'http://127.0.0.1');

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LayoutGrid,
@@ -287,8 +287,7 @@ const SIDEBAR_ITEMS = [
   { id: 'billing', label: 'Billing & Plans', icon: CreditCard, badge: 'Plans' },
   { id: 'models', label: 'Your Models & Limits', icon: Cpu, badge: 'Fleet' },
   { id: 'analytics', label: 'Analytics & Tokens', icon: BarChart2 },
-  { id: 'activity', label: 'Activity', icon: TrendingUp },
-  { id: 'logs', label: 'Logs', icon: ListFilter },
+  { id: 'logs', label: 'Logs & Activity', icon: ListFilter },
   { id: 'keys', label: 'API Keys', icon: Key },
   { id: 'guardrails', label: 'Guardrails & Limits', icon: ShieldCheck },
   { id: 'byok', label: 'BYOK', icon: Server },
@@ -325,6 +324,7 @@ export default function WorkspaceHub({ darkMode = true }) {
     if (t === 'billing') return 'billing';
     if (t === 'models' || t === 'limits' || t === 'fleet') return 'models';
     if (t === 'analytics' || t === 'token-dashboard') return 'analytics';
+    if (t === 'activity' || t === 'logs') return 'logs';
     if (t === 'api-keys' || t === 'keys') return 'keys';
     if (t === 'guardrails') return 'guardrails';
     if (t === 'general') return 'settings';
@@ -342,6 +342,7 @@ export default function WorkspaceHub({ darkMode = true }) {
   // Authentication & Plan Context (Declared early to prevent TDZ ReferenceError)
   const { user, session, loading: authLoading } = useAuth();
   const { plan } = usePlan();
+  const isPro = plan === 'pro' || plan === 'enterprise';
 
   const userEmail = (user?.email || session?.user?.email || '').trim().toLowerCase();
   const userId = user?.id || session?.user?.id || '';
@@ -395,8 +396,12 @@ export default function WorkspaceHub({ darkMode = true }) {
 
   // Modals & UI States
   const [showCreateKeyModal, setShowCreateKeyModal] = useState(false);
-  const [newKeyForm, setNewKeyForm] = useState({ name: '', monthly_limit_usd: 100, allowed_models: '' });
+  const [newKeyForm, setNewKeyForm] = useState({ name: 'Developer API Key', monthly_limit_usd: 100, allowed_models: '' });
   const [keyModelPreset, setKeyModelPreset] = useState('all'); // 'all' | 'free' | 'custom'
+  const [isGeneratingKey, setIsGeneratingKey] = useState(false);
+  const [proModelNotice, setProModelNotice] = useState(false);
+  const [keyToDelete, setKeyToDelete] = useState(null);
+  const [isDeletingOrRevoking, setIsDeletingOrRevoking] = useState(false);
   const [createdKeyResult, setCreatedKeyResult] = useState(null);
   const [copiedKey, setCopiedKey] = useState(false);
   const [copiedState, setCopiedState] = useState({});
@@ -639,6 +644,25 @@ export default function WorkspaceHub({ darkMode = true }) {
     }
   }, [authLoading, user?.email]);
 
+  // Silently re-sync logs, overview, and telemetry whenever user switches tabs
+  useEffect(() => {
+    if (!authLoading && (activeTab === 'logs' || activeTab === 'activity' || activeTab === 'overview')) {
+      const wsHeaders = getWorkspaceHeaders();
+      const currentWsId = activeWorkspace?.id;
+      const wsQuery = currentWsId ? `?workspaceId=${encodeURIComponent(currentWsId)}` : '';
+      const logsQuery = currentWsId ? `?limit=50&workspaceId=${encodeURIComponent(currentWsId)}` : '?limit=50';
+      
+      Promise.all([
+        fetch(`${API_BASE}/api/workspace/bootstrap${wsQuery}`, { headers: wsHeaders }).then(r => r.json()).catch(() => ({})),
+        fetch(`${API_BASE}/api/workspace/logs${logsQuery}`, { headers: wsHeaders }).then(r => r.json()).catch(() => ({ logs: [] })),
+      ]).then(([bootRes, logsRes]) => {
+        if (bootRes?.overview) setOverviewData(bootRes.overview);
+        if (bootRes?.activity) setActivityData(bootRes.activity);
+        if (logsRes?.logs) setLogs(logsRes.logs);
+      }).catch(err => console.debug('Background refresh tab:', err));
+    }
+  }, [activeTab]);
+
   async function fetchInitialData(overrideWsId) {
     setLoading(true);
     try {
@@ -700,9 +724,11 @@ export default function WorkspaceHub({ darkMode = true }) {
   }
 
 
-  // Key creation handler
+  // Key creation handler (with debouncing & duplicate click lock)
   async function handleCreateKey(e) {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    if (isGeneratingKey) return;
+    setIsGeneratingKey(true);
     try {
       const allowedArr = newKeyForm.allowed_models
         ? newKeyForm.allowed_models.split(',').map(s => s.trim()).filter(Boolean)
@@ -711,7 +737,7 @@ export default function WorkspaceHub({ darkMode = true }) {
         method: 'POST',
         headers: getWorkspaceHeaders(),
         body: JSON.stringify({
-          name: newKeyForm.name || 'Developer API Key',
+          name: newKeyForm.name?.trim() || 'Developer API Key',
           monthly_limit_usd: Number(newKeyForm.monthly_limit_usd) || 100,
           allowed_models: allowedArr,
           workspaceId: activeWorkspace?.id,
@@ -722,10 +748,12 @@ export default function WorkspaceHub({ darkMode = true }) {
         setCreatedKeyResult(data.key);
         setSessionKeys(prev => ({ ...prev, [data.key.id]: data.key.key }));
         setApiKeys(prev => [data.key, ...prev]);
-        setNewKeyForm({ name: '', monthly_limit_usd: 100, allowed_models: '' });
+        setNewKeyForm({ name: 'Developer API Key', monthly_limit_usd: 100, allowed_models: isPro ? '' : 'free-fleet' });
       }
     } catch (err) {
       alert('Failed to generate key: ' + err.message);
+    } finally {
+      setIsGeneratingKey(false);
     }
   }
 
@@ -746,9 +774,32 @@ export default function WorkspaceHub({ darkMode = true }) {
     }
   }
 
-  // Key delete
-  async function handleDeleteKey(keyId) {
-    if (!confirm('Are you sure you want to revoke this API key? This cannot be undone.')) return;
+  // Key revoke (Soft Delete: Blocks gateway traffic but preserves all 7-day usage charts & proxy logs)
+  async function handleRevokeKey(keyId) {
+    if (isDeletingOrRevoking) return;
+    setIsDeletingOrRevoking(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/workspace/keys/revoke`, {
+        method: 'POST',
+        headers: getWorkspaceHeaders(),
+        body: JSON.stringify({ keyId, workspaceId: activeWorkspace?.id }),
+      });
+      const data = await res.json();
+      if (data.key) {
+        setApiKeys(prev => prev.map(k => (k.id === keyId ? { ...k, status: 'revoked', revoked_at: data.key.revoked_at } : k)));
+      }
+      setKeyToDelete(null);
+    } catch (err) {
+      alert('Failed to revoke key: ' + err.message);
+    } finally {
+      setIsDeletingOrRevoking(false);
+    }
+  }
+
+  // Key permanent delete (Hard Delete: Completely wipes out key from workspace)
+  async function handlePermanentDeleteKey(keyId) {
+    if (isDeletingOrRevoking) return;
+    setIsDeletingOrRevoking(true);
     try {
       await fetch(`${API_BASE}/api/workspace/keys/delete`, {
         method: 'POST',
@@ -756,10 +807,12 @@ export default function WorkspaceHub({ darkMode = true }) {
         body: JSON.stringify({ keyId, workspaceId: activeWorkspace?.id }),
       });
       setApiKeys(prev => prev.filter(k => k.id !== keyId));
+      setKeyToDelete(null);
     } catch (err) {
-      alert('Failed to delete key');
+      alert('Failed to delete key: ' + err.message);
+    } finally {
+      setIsDeletingOrRevoking(false);
     }
-
   }
 
 
@@ -1832,9 +1885,9 @@ export default function WorkspaceHub({ darkMode = true }) {
 ;
 
   return (
-    <div className={`min-h-screen ${darkMode ? 'bg-[#0a0a0a] text-gray-200' : 'bg-gray-50 text-gray-800'}`}>
+    <div className={`h-screen flex flex-col overflow-hidden ${darkMode ? 'bg-[#0a0a0a] text-gray-200' : 'bg-gray-50 text-gray-800'}`}>
       {/* ── Top Header Bar (Screenshot Match) ── */}
-      <header className={`border-b sticky top-0 z-30 px-6 py-2.5 flex items-center justify-between ${darkMode ? 'bg-[#0f0f0f]/95 border-[#1f1f1f] backdrop-blur-md' : 'bg-white/95 border-gray-200 backdrop-blur-md'
+      <header className={`border-b shrink-0 px-6 h-[49px] flex items-center justify-between ${darkMode ? 'bg-[#0f0f0f]/95 border-[#1f1f1f] backdrop-blur-md' : 'bg-white/95 border-gray-200 backdrop-blur-md'
         }
 `}>
         <div className="flex items-center gap-3">
@@ -1893,74 +1946,79 @@ export default function WorkspaceHub({ darkMode = true }) {
       </header>
 
       {/* ── Main Layout: Sidebar + Content ── */}
-      <div className="flex">
-        {/* Left Sidebar */}
-        <aside className={`w-56 shrink-0 border-r min-h-[calc(100vh-49px)] p-4 ${darkMode ? 'bg-[#0d0d0d] border-[#1f1f1f]' : 'bg-white border-gray-200'
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* Left Sidebar (True Fixed Column) */}
+        <aside className={`w-64 shrink-0 border-r h-full overflow-y-auto p-4 flex flex-col justify-between scrollbar-thin ${darkMode ? 'bg-[#0d0d0d] border-[#1f1f1f]' : 'bg-white border-gray-200'
           }
 `}>
-          <button
-            onClick={() => navigate('/dashboard')}
-            className={`flex items-center gap-1.5 text-xs mb-6 font-medium transition-colors ${darkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'
-              }
+          {/* Top Group: Account, Workspace Title, and Navigation items stay tightly grouped */}
+          <div>
+            <button
+              onClick={() => navigate('/dashboard')}
+              className={`flex items-center gap-1.5 text-xs mb-4 px-2 py-1.5 rounded-lg font-medium transition-colors ${darkMode ? 'text-gray-400 hover:text-white hover:bg-white/5' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                }
 `}
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Account</span>
-          </button>
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Account</span>
+            </button>
 
-          <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2 px-2.5">
-            Workspace
+            <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2 px-2.5">
+              Workspace
+            </div>
+
+            <nav className="space-y-0.5">
+              {SIDEBAR_ITEMS.map(item => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${isActive
+                        ? darkMode
+                          ? 'bg-[#1f1f1f] text-white shadow-sm font-semibold'
+                          : 'bg-blue-50 text-blue-600 font-semibold'
+                        : darkMode
+                          ? 'text-gray-400 hover:text-white hover:bg-white/5'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                      }
+`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? (darkMode ? 'text-lime-400' : 'text-blue-600') : 'text-gray-500'}`} />
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                    {item.badge && (
+                      <span className="text-[9px] px-1.5 py-0.2 rounded font-bold uppercase tracking-wider bg-blue-500/15 text-blue-400 border border-blue-500/20 shrink-0">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              }
+)}
+            </nav>
           </div>
 
-          <nav className="space-y-0.5">
-            {SIDEBAR_ITEMS.map(item => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${isActive
-                      ? darkMode
-                        ? 'bg-[#1f1f1f] text-white shadow-sm font-semibold'
-                        : 'bg-blue-50 text-blue-600 font-semibold'
-                      : darkMode
-                        ? 'text-gray-400 hover:text-white hover:bg-white/5'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                    }
-`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className={`w-4 h-4 ${isActive ? (darkMode ? 'text-lime-400' : 'text-blue-600') : 'text-gray-500'}`} />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.badge && (
-                    <span className="text-[9px] px-1.5 py-0.2 rounded font-bold uppercase tracking-wider bg-blue-500/15 text-blue-400 border border-blue-500/20">
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            }
-)}
-          </nav>
-
           {/* Quick API Gateway badge */}
-          <div className={`mt-8 p-3 rounded-xl border text-[11px] ${darkMode ? 'bg-[#141414] border-[#222]' : 'bg-gray-100 border-gray-200'
-            }
-`}>
-            <div className="flex items-center gap-1.5 text-blue-400 font-semibold mb-1">
-              <Zap className="w-3.5 h-3.5" />
-              <span>Developer Gateway</span>
+          <div className={`mt-auto pt-4 border-t ${darkMode ? 'border-[#1f1f1f]' : 'border-gray-200'}`}>
+            <div className={`p-3 rounded-xl border text-[11px] shrink-0 ${darkMode ? 'bg-[#141414] border-[#222]' : 'bg-gray-100 border-gray-200'
+              }
+  `}>
+              <div className="flex items-center gap-1.5 text-blue-400 font-semibold mb-1">
+                <Zap className="w-3.5 h-3.5" />
+                <span>Developer Gateway</span>
+              </div>
+              <p className="text-[10px] text-gray-400 leading-tight">
+                Forward requests via <code className="text-gray-300 font-mono">/api/v1/chat/completions</code> with NetRoot Keys.
+              </p>
             </div>
-            <p className="text-[10px] text-gray-400 leading-tight">
-              Forward requests via <code className="text-gray-300 font-mono">/api/v1/chat/completions</code> with NetRoot Keys.
-            </p>
           </div>
         </aside>
 
-        {/* Content Area */}
-        <main className="flex-1 p-8 max-w-6xl">
+        {/* Content Area (Independent Smooth Scrolling) */}
+        <main className="flex-1 h-full overflow-y-auto p-6 lg:p-8 w-full max-w-[1440px] scrollbar-thin">
           {savedSuccessMsg && (
             <div className="mb-6 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -2234,7 +2292,7 @@ export default function WorkspaceHub({ darkMode = true }) {
             const totalUsedToday = modelUsageData?.tokensUsedToday || 0;
 
             return (
-              <div className="space-y-6 max-w-5xl">
+              <div className="space-y-6 w-full">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
@@ -2244,7 +2302,7 @@ export default function WorkspaceHub({ darkMode = true }) {
                     </h2>
                     <p className="text-xs text-gray-400 mt-1">
                       {isPro
-                        ? `💎 Pro Plan includes ${proLimit.toLocaleString()} daily tokens across all 470+ frontier & open-source models.`
+                        ? `💎 Pro Plan includes ${proLimit.toLocaleString()} daily tokens across all 500+ frontier & open-source models.`
                         : `🟢 Free Plan includes ${freeLimit.toLocaleString()} daily tokens on fast native models. Upgrade to Pro for 100,000 tokens/day.`}
                     </p>
                   </div>
@@ -2801,11 +2859,11 @@ console.log(completion.choices[0].message.content);`
                   <button
                     onClick={() => {
                       setCreatedKeyResult(null);
-                      setKeyModelPreset('all');
-                      setNewKeyForm({ name: '', monthly_limit_usd: 100, allowed_models: '' });
+                      setProModelNotice(false);
+                      setKeyModelPreset(isPro ? 'all' : 'free');
+                      setNewKeyForm({ name: 'Developer API Key', monthly_limit_usd: 100, allowed_models: isPro ? '' : 'free-fleet' });
                       setShowCreateKeyModal(true);
-                    }
-}
+                    }}
                     className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-500/20 transition-all"
                   >
                     <Plus className="w-4 h-4" />
@@ -2932,11 +2990,13 @@ console.log(completion.choices[0].message.content);`
                               )}
                             </td>
                             <td className="py-3 px-4">
-                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${k.status === 'active'
+                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                                k.status === 'active'
                                   ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                                  : k.status === 'revoked'
+                                  ? 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
                                   : 'bg-gray-500/15 text-gray-400 border border-gray-500/20'
-                                }
-`}>
+                              }`}>
                                 {k.status}
                               </span>
                             </td>
@@ -2951,18 +3011,20 @@ console.log(completion.choices[0].message.content);`
                                   <BarChart2 className="w-3.5 h-3.5" />
                                   <span>Usage & Logs</span>
                                 </button>
+                                {k.status !== 'revoked' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleKey(k.id)}
+                                    title={k.status === 'active' ? 'Disable Key' : 'Enable Key'}
+                                    className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                                  >
+                                    {k.status === 'active' ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                                  </button>
+                                )}
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleKey(k.id)}
-                                  title={k.status === 'active' ? 'Disable Key' : 'Enable Key'}
-                                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
-                                >
-                                  {k.status === 'active' ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteKey(k.id)}
-                                  title="Revoke Key"
+                                  onClick={() => setKeyToDelete(k)}
+                                  title={k.status === 'revoked' ? 'Permanently Delete Key' : 'Revoke or Delete Key'}
                                   className="p-1.5 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -3034,18 +3096,37 @@ console.log(completion.choices[0].message.content);`
 )()}
 
           {/* ══════════════════════════════════════════════════════════════════
-              VIEW 3: ACTIVITY TAB (Usage Charts & Analytics)
+              VIEW: GATEWAY LOGS & ACTIVITY TAB (Real-Time Telemetry & Inspector)
              ══════════════════════════════════════════════════════════════════ */}
-          {activeTab === 'activity' && (
+          {activeTab === 'logs' && (
             <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-blue-400" />
-                  Usage & Activity
-                </h2>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  Real-time analytics across API gateway calls, token consumption, and cost breakdown.
-                </p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                    <ListFilter className="w-5 h-5 text-blue-400" />
+                    Gateway Logs & Activity
+                  </h2>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    Real-time analytics, 7-day request telemetry, and incoming proxy completions.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportLogsCsv}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${darkMode ? 'bg-white/5 border-[#333] text-gray-300 hover:text-white hover:bg-white/10' : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'}`}
+                  >
+                    <Download className="w-3.5 h-3.5 text-blue-400" />
+                    Export CSV
+                  </button>
+                  <button
+                    onClick={fetchInitialData}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium text-gray-400 hover:text-white transition-colors"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Refresh
+                  </button>
+                </div>
               </div>
 
               {/* Weekly Stats Row */}
@@ -3068,62 +3149,58 @@ console.log(completion.choices[0].message.content);`
 
               {/* Visual Daily Breakdown Chart */}
               <div className={`p-6 rounded-2xl border ${darkMode ? 'bg-[#121212] border-[#222]' : 'bg-white border-gray-200'}`}>
-                <h3 className="text-sm font-bold text-white mb-6">7-Day Request Volume</h3>
-                <div className="flex items-end justify-between gap-4 h-44 pt-6 px-2">
-                  {(activityData?.timeseries || []).map((day, idx) => {
-                    const maxReq = Math.max(1, ...activityData.timeseries.map(d => d.requests));
-                    const heightPct = Math.round((day.requests / maxReq) * 100);
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <BarChart2 className="w-4 h-4 text-blue-400" />
+                    7-Day Request Volume
+                  </h3>
+                  <span className="text-[11px] font-mono text-gray-500">Live Telemetry</span>
+                </div>
+
+                {(() => {
+                  const series = activityData?.timeseries || [];
+                  const hasRequests = series.some(d => (d.requests || 0) > 0);
+
+                  if (!series.length || !hasRequests) {
                     return (
-                      <div key={day.date || idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
-                        <span className="text-[10px] font-mono font-bold text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                          {day.requests}
-                        </span>
-                        <div
-                          className="w-full max-w-[40px] bg-gradient-to-t from-blue-600 to-indigo-500 rounded-t-lg transition-all duration-300 group-hover:from-blue-500 group-hover:to-indigo-400"
-                          style={{ height: `${Math.max(12, heightPct)}%` }}
-                        />
-                        <span className="text-[10px] font-mono text-gray-500">{day.date?.slice(5)}</span>
+                      <div className="h-44 flex flex-col items-center justify-center text-center px-4 rounded-xl border border-dashed border-white/10 bg-white/[0.01]">
+                        <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-2">
+                          <Activity className="w-5 h-5 animate-pulse" />
+                        </div>
+                        <p className="text-xs font-semibold text-gray-200">No request activity in the last 7 days</p>
+                        <p className="text-[11px] text-gray-500 mt-1 max-w-sm leading-relaxed">
+                          Start using your API Key or chat in Studio to see real-time request volume and token breakdown.
+                        </p>
                       </div>
                     );
                   }
-)}
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* ══════════════════════════════════════════════════════════════════
-              VIEW 4: LOGS TAB (Real-Time Requests Table & Inspector)
-             ══════════════════════════════════════════════════════════════════ */}
-          {activeTab === 'logs' && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                    <ListFilter className="w-5 h-5 text-blue-400" />
-                    Gateway Request Logs
-                  </h2>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    Search and inspect incoming completions processed by NetRoot AI proxy.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleExportLogsCsv}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${darkMode ? 'bg-white/5 border-[#333] text-gray-300 hover:text-white hover:bg-white/10' : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'}`}
-                  >
-                    <Download className="w-3.5 h-3.5 text-blue-400" />
-                    Export CSV
-                  </button>
-                  <button
-                    onClick={fetchInitialData}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium text-gray-400 hover:text-white transition-colors"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    Refresh
-                  </button>
-                </div>
+                  const maxReq = Math.max(1, ...series.map(d => d.requests || 0));
+                  return (
+                    <div className="flex items-end justify-between gap-4 h-44 pt-6 px-2">
+                      {series.map((day, idx) => {
+                        const count = day.requests || 0;
+                        const heightPct = count > 0 ? Math.max(15, Math.round((count / maxReq) * 100)) : 6;
+                        return (
+                          <div key={day.date || idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                            <span className="text-[10px] font-mono font-bold text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {count}
+                            </span>
+                            <div
+                              className={`w-full max-w-[40px] rounded-t-lg transition-all duration-300 ${
+                                count > 0
+                                  ? 'bg-gradient-to-t from-blue-600 to-indigo-500 group-hover:from-blue-500 group-hover:to-indigo-400'
+                                  : 'bg-white/5'
+                              }`}
+                              style={{ height: `${heightPct}%` }}
+                            />
+                            <span className="text-[10px] font-mono text-gray-500">{day.date?.slice(5) || `Day ${idx + 1}`}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Filter */}
@@ -3868,7 +3945,7 @@ console.log(completion.choices[0].message.content);`
                     </div>
                     <div className="flex flex-wrap items-center gap-4 pt-2 text-[11px] text-gray-400 border-t border-white/5">
                       <span className="text-emerald-400 font-semibold flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5" /> 470+ Synchronized Models
+                        <Check className="w-3.5 h-3.5" /> 500+ Synchronized Models
                       </span>
                       <span className="text-gray-400 flex items-center gap-1">
                         • Default fallback when BYOK keys are unconfigured
@@ -5709,15 +5786,13 @@ console.log(completion.choices[0].message.content);`
             ) : (
               <form onSubmit={handleCreateKey} className="space-y-4 pt-1">
                 <div>
-                  <label className="text-xs font-medium text-gray-300 block mb-1">Key Name</label>
+                  <label className="text-xs font-medium text-gray-300 block mb-1">Key Name (Optional)</label>
                   <input
-                    required
                     placeholder="e.g., Production Backend / Mobile App"
                     value={newKeyForm.name}
                     onChange={e => setNewKeyForm({ ...newKeyForm, name: e.target.value })}
                     className={`w-full px-3 py-2 rounded-xl text-xs border outline-none ${darkMode ? 'bg-[#1e1e1e] border-[#333] text-white focus:border-blue-500' : 'bg-gray-50 border-gray-300'
-                      }
-`}
+                      }`}
                   />
                 </div>
 
@@ -5733,8 +5808,7 @@ console.log(completion.choices[0].message.content);`
                       value={newKeyForm.monthly_limit_usd}
                       onChange={e => setNewKeyForm({ ...newKeyForm, monthly_limit_usd: e.target.value })}
                       className={`w-full pl-7 pr-3 py-2 rounded-xl text-xs border outline-none font-mono ${darkMode ? 'bg-[#1e1e1e] border-[#333] text-white focus:border-blue-500' : 'bg-gray-50 border-gray-300'
-                        }
-`}
+                        }`}
                     />
                   </div>
                   <span className="text-[10px] text-gray-500 mt-1 block">Maximum monthly cost this key is allowed to incur before requests are capped.</span>
@@ -5746,52 +5820,80 @@ console.log(completion.choices[0].message.content);`
                     <button
                       type="button"
                       onClick={() => {
+                        if (!isPro) {
+                          setProModelNotice(true);
+                          return;
+                        }
+                        setProModelNotice(false);
                         setKeyModelPreset('all');
                         setNewKeyForm({ ...newKeyForm, allowed_models: '' });
-                      }
-}
-                      className={`py-1.5 px-2 text-[11px] rounded-lg font-medium border text-center transition-all ${
+                      }}
+                      className={`py-1.5 px-2 text-[11px] rounded-lg font-medium border text-center transition-all flex items-center justify-center gap-1 ${
                         keyModelPreset === 'all'
                           ? 'bg-blue-600/20 border-blue-500 text-blue-400'
                           : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
-                      }
-`}
+                      }`}
                     >
-                      All Models
+                      {!isPro && <Lock className="w-3 h-3 text-amber-400" />}
+                      <span>All Models</span>
+                      {!isPro && <span className="text-[9px] font-bold px-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">PRO</span>}
                     </button>
                     <button
                       type="button"
                       onClick={() => {
+                        setProModelNotice(false);
                         setKeyModelPreset('free');
                         setNewKeyForm({
                           ...newKeyForm,
-                          allowed_models: 'openai/gpt-oss-20b, nvidia/nemotron-3.5-lightning:free, google/gemma-4-26b-a4b-it:free, openrouter/free'
-                        }
-);
-                      }
-}
-                      className={`py-1.5 px-2 text-[11px] rounded-lg font-medium border text-center transition-all ${
+                          allowed_models: 'free-fleet'
+                        });
+                      }}
+                      className={`py-1.5 px-2 text-[11px] rounded-lg font-medium border text-center transition-all flex items-center justify-center gap-1 ${
                         keyModelPreset === 'free'
                           ? 'bg-blue-600/20 border-blue-500 text-blue-400'
                           : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
-                      }
-`}
+                      }`}
                     >
+                      <Sparkles className="w-3 h-3 text-emerald-400" />
                       Free Fleet Only
                     </button>
                     <button
                       type="button"
-                      onClick={() => setKeyModelPreset('custom')}
-                      className={`py-1.5 px-2 text-[11px] rounded-lg font-medium border text-center transition-all ${
+                      onClick={() => {
+                        if (!isPro) {
+                          setProModelNotice(true);
+                          return;
+                        }
+                        setProModelNotice(false);
+                        setKeyModelPreset('custom');
+                      }}
+                      className={`py-1.5 px-2 text-[11px] rounded-lg font-medium border text-center transition-all flex items-center justify-center gap-1 ${
                         keyModelPreset === 'custom'
                           ? 'bg-blue-600/20 border-blue-500 text-blue-400'
                           : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
-                      }
-`}
+                      }`}
                     >
-                      Custom Filter
+                      {!isPro && <Lock className="w-3 h-3 text-amber-400" />}
+                      <span>Custom Filter</span>
+                      {!isPro && <span className="text-[9px] font-bold px-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">PRO</span>}
                     </button>
                   </div>
+
+                  {!isPro && proModelNotice && (
+                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs flex items-center justify-between gap-2 mb-2">
+                      <span>Unlocking all 500+ frontier models requires Pro tier.</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowCreateKeyModal(false);
+                          navigate('/pricing');
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-bold shrink-0 shadow-sm"
+                      >
+                        Upgrade to Pro
+                      </button>
+                    </div>
+                  )}
 
                   {keyModelPreset === 'custom' && (
                     <input
@@ -5799,8 +5901,7 @@ console.log(completion.choices[0].message.content);`
                       value={newKeyForm.allowed_models}
                       onChange={e => setNewKeyForm({ ...newKeyForm, allowed_models: e.target.value })}
                       className={`w-full px-3 py-2 rounded-xl text-xs border outline-none font-mono ${darkMode ? 'bg-[#1e1e1e] border-[#333] text-white focus:border-blue-500' : 'bg-gray-50 border-gray-300'
-                        }
-`}
+                        }`}
                     />
                   )}
                   {((guardrails?.blocked_providers?.length || 0) > 0 || (guardrails?.disallowed_models?.length || 0) > 0) && (
@@ -5814,6 +5915,7 @@ console.log(completion.choices[0].message.content);`
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
                   <button
                     type="button"
+                    disabled={isGeneratingKey}
                     onClick={() => setShowCreateKeyModal(false)}
                     className="px-4 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-white"
                   >
@@ -5821,13 +5923,103 @@ console.log(completion.choices[0].message.content);`
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-500/20 transition-all"
+                    disabled={isGeneratingKey}
+                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5"
                   >
-                    Generate API Key
+                    {isGeneratingKey ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Generating Key...</span>
+                      </>
+                    ) : (
+                      <span>Generate API Key</span>
+                    )}
                   </button>
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal: Revoke or Permanently Delete API Key ── */}
+      {keyToDelete && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl ${
+            darkMode ? 'bg-[#141414] border-[#2a2a2a] text-white' : 'bg-white border-gray-200 text-gray-900'
+          }`}>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">Revoke or Delete API Key</h3>
+                <p className="text-xs text-gray-400 font-mono mt-0.5 truncate max-w-[280px]">
+                  {keyToDelete.name} ({keyToDelete.id})
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-gray-300 mb-4">
+              Please choose how you would like to handle this key:
+            </p>
+
+            <div className="space-y-3 mb-5">
+              {/* Option 1: Revoke (Soft Delete - Preserves Logs & Stats) */}
+              {keyToDelete.status !== 'revoked' ? (
+                <div
+                  onClick={() => !isDeletingOrRevoking && handleRevokeKey(keyToDelete.id)}
+                  className={`p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 cursor-pointer transition-all ${
+                    isDeletingOrRevoking ? 'opacity-50 cursor-not-allowed' : ''
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                      <ShieldAlert className="w-3.5 h-3.5" />
+                      Revoke Key (Recommended)
+                    </span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">Safe</span>
+                  </div>
+                  <p className="text-[11px] text-gray-400 mt-1">
+                    Instantly deactivates the key from gateway usage. <strong>Your 7-day usage charts, token spend, and proxy request logs remain safely preserved.</strong>
+                  </p>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl border border-white/10 bg-white/[0.02] text-xs text-gray-400">
+                  This key is already revoked. You can permanently delete it below if you want to erase its record.
+                </div>
+              )}
+
+              {/* Option 2: Permanent Delete (Hard Delete) */}
+              <div
+                onClick={() => !isDeletingOrRevoking && handlePermanentDeleteKey(keyToDelete.id)}
+                className={`p-3.5 rounded-xl border border-red-500/30 bg-red-500/5 hover:bg-red-500/10 cursor-pointer transition-all ${
+                  isDeletingOrRevoking ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-red-400 flex items-center gap-1.5">
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Permanently Delete
+                  </span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 font-semibold">Erase</span>
+                </div>
+                <p className="text-[11px] text-gray-400 mt-1">
+                  Completely wipes out this key from your workspace. <em>Cannot be undone.</em>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
+              <button
+                type="button"
+                disabled={isDeletingOrRevoking}
+                onClick={() => setKeyToDelete(null)}
+                className="px-4 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -6305,7 +6497,7 @@ console.log(completion.choices[0].message.content);`
                       {selectedLogInspect.cached_status ? (
                         <span className="text-emerald-400 font-mono font-bold">⚡ Cached ($0.00)</span>
                       ) : (
-                        <span className="text-blue-400 font-mono">🌐 Live OpenRouter Proxy</span>
+                        <span className="text-blue-400 font-mono">🌐 Live NetRoot Proxy</span>
                       )}
                     </span>
                   </div>

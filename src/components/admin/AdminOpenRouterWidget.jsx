@@ -239,7 +239,7 @@ export default function AdminOpenRouterWidget({ dark }) {
                     </div>
 
                     <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-1">
-                      <span className="text-[11px] font-mono text-slate-400">Client Chat Spend (+20% Profit)</span>
+                      <span className="text-[11px] font-mono text-slate-400">Client Chat Spend (+{analytics?.marginPct ?? 50}% Profit)</span>
                       <div className="text-xl font-bold font-mono text-blue-400">
                         ${(analytics?.clientChatSpend ?? 0).toFixed(4)}
                       </div>
