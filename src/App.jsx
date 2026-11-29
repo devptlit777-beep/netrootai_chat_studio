@@ -41,6 +41,8 @@ import LandingPricingPage from "./landing/pages/PricingPage";
 import LandingModelsPage from "./landing/pages/ModelsPage";
 import LandingPptStudioPage from "./landing/pages/PptStudioPage";
 import LandingImageStudioPage from "./landing/pages/ImageStudioPage";
+import LandingWorkflowStudioPage from "./landing/pages/WorkflowStudioPage";
+import LandingMapStudioPage from "./landing/pages/MapStudioPage";
 
 function ProjectSettingsRedirect() {
   const [searchParams] = useSearchParams();
@@ -191,6 +193,11 @@ function AuthRoutes() {
       <Route path="/video-studio" element={<LandingLayout><VideoStudioPage /></LandingLayout>} />
       <Route path="/showcase/ppt" element={<LandingLayout><LandingPptStudioPage /></LandingLayout>} />
       <Route path="/showcase/image" element={<LandingLayout><LandingImageStudioPage /></LandingLayout>} />
+      <Route path="/showcase/workflow" element={<LandingLayout><LandingWorkflowStudioPage /></LandingLayout>} />
+      <Route path="/showcase/edit" element={<LandingLayout><LandingWorkflowStudioPage /></LandingLayout>} />
+      <Route path="/showcase/maps" element={<LandingLayout><LandingMapStudioPage /></LandingLayout>} />
+      <Route path="/workflow-studio" element={<LandingLayout><LandingWorkflowStudioPage /></LandingLayout>} />
+      <Route path="/map-studio" element={<LandingLayout><LandingMapStudioPage /></LandingLayout>} />
 
       {/* Models Fleet & Pricing Showcases (Always viewable on landing for all visitors) */}
       <Route path="/models" element={<LandingLayout><LandingModelsPage /></LandingLayout>} />

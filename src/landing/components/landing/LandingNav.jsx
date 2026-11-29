@@ -15,12 +15,16 @@ import {
   CreditCard,
   Globe,
   BookOpen,
+  Layers,
+  Compass,
 } from 'lucide-react';
 
 const STUDIO_ITEMS = [
   { to: '/video-studio', label: 'Video Studio', icon: Film },
   { to: '/showcase/image', label: 'Image Studio', icon: ImageIcon },
   { to: '/showcase/ppt', label: 'PPT Studio', icon: Presentation },
+  { to: '/showcase/workflow', label: 'Workflow Studio', icon: Layers },
+  { to: '/showcase/maps', label: 'Map Studio', icon: Compass },
   { to: '/chat', label: 'Trial Chat', icon: MessageSquare },
 ];
 
@@ -48,7 +52,11 @@ export default function LandingNav() {
   const isStudioActive =
     location.pathname.startsWith('/showcase/') ||
     location.pathname === '/video-studio' ||
+    location.pathname === '/workflow-studio' ||
+    location.pathname === '/map-studio' ||
     location.pathname === '/image-studio' ||
+    location.pathname === '/edit-studio' ||
+    location.pathname === '/maps' ||
     location.pathname === '/ppt-studio' ||
     location.pathname === '/chat' ||
     location.pathname === '/trial-chat';
@@ -261,6 +269,30 @@ export default function LandingNav() {
             <span className="flex items-center gap-2">
               <Presentation className="w-4 h-4 text-blue-400" />
               PPT Studio
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-500" />
+          </Link>
+
+          <Link
+            to="/showcase/workflow"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 text-sm text-slate-200"
+          >
+            <span className="flex items-center gap-2">
+              <Layers className="w-4 h-4 text-blue-400" />
+              Workflow Studio
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-500" />
+          </Link>
+
+          <Link
+            to="/showcase/maps"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 text-sm text-slate-200"
+          >
+            <span className="flex items-center gap-2">
+              <Compass className="w-4 h-4 text-blue-400" />
+              Map Studio
             </span>
             <ArrowRight className="w-4 h-4 text-slate-500" />
           </Link>

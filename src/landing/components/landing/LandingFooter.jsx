@@ -73,6 +73,16 @@ export default function LandingFooter() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/showcase/workflow" className="hover:text-white transition-colors">
+                    Workflow Studio
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/showcase/maps" className="hover:text-white transition-colors">
+                    Map Studio
+                  </Link>
+                </li>
+                <li>
                   <Link to="/models" className="hover:text-white transition-colors">
                     Models Fleet (500+)
                   </Link>
