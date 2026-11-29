@@ -1,5 +1,47 @@
 [
   {
+    "id": "price-tencent_hy4_preview-1795969599205",
+    "timestamp": "2026-11-29T16:26:39.205Z",
+    "date": "2026-11-29",
+    "type": "price_drop",
+    "model_id": "tencent/hy4-preview",
+    "name": "Hy4 preview",
+    "provider": "Tencent",
+    "context_length": 1048576,
+    "old_price": "$0.83/1M",
+    "new_price": "$0.75/1M",
+    "title": "Price Drop: Hy4 preview",
+    "summary": "Base prompt token pricing updated from $0.83 to $0.75 per million tokens."
+  },
+  {
+    "id": "price-tencent_hy3-1795969599207",
+    "timestamp": "2026-11-29T16:26:39.207Z",
+    "date": "2026-11-29",
+    "type": "price_drop",
+    "model_id": "tencent/hy3",
+    "name": "Hy3",
+    "provider": "Tencent",
+    "context_length": 262144,
+    "old_price": "$0.13/1M",
+    "new_price": "$0.08/1M",
+    "title": "Price Drop: Hy3",
+    "summary": "Base prompt token pricing updated from $0.13 to $0.08 per million tokens."
+  },
+  {
+    "id": "price-qwen_qwen3_5_9b-1795965266652",
+    "timestamp": "2026-11-29T15:14:26.652Z",
+    "date": "2026-11-29",
+    "type": "price_drop",
+    "model_id": "qwen/qwen3.5-9b",
+    "name": "Qwen3.5-9B",
+    "provider": "Qwen (Alibaba)",
+    "context_length": 262144,
+    "old_price": "$0.08/1M",
+    "new_price": "$0.08/1M",
+    "title": "Price Drop: Qwen3.5-9B",
+    "summary": "Base prompt token pricing updated from $0.08 to $0.08 per million tokens."
+  },
+  {
     "id": "price-nvidia_nemotron_3_ultra_550b_a55b-1795941921330",
     "timestamp": "2026-11-29T08:45:21.330Z",
     "date": "2026-11-29",
@@ -1608,56 +1650,5 @@
     },
     "title": "New Model Launch: GPT-6.1 Terra Pro (batch)",
     "summary": "New model from OpenAI with 1050k context added to Netroot AI fleet."
-  },
-  {
-    "id": "launch-openai_gpt_6_1_terra-1795779301196",
-    "timestamp": "2026-11-27T11:35:01.196Z",
-    "date": "2026-11-27",
-    "type": "new_model",
-    "model_id": "openai/gpt-6.1-terra",
-    "name": "GPT-6.1 Terra",
-    "provider": "OpenAI",
-    "context_length": 1050000,
-    "is_free": false,
-    "pricing": {
-      "prompt": 1.5,
-      "completion": 7.5
-    },
-    "title": "New Model Launch: GPT-6.1 Terra",
-    "summary": "New model from OpenAI with 1050k context added to Netroot AI fleet."
-  },
-  {
-    "id": "launch-openai_gpt_6_1_terra_batch-1795779301196",
-    "timestamp": "2026-11-27T11:35:01.196Z",
-    "date": "2026-11-27",
-    "type": "new_model",
-    "model_id": "openai/gpt-6.1-terra:batch",
-    "name": "GPT-6.1 Terra (batch)",
-    "provider": "OpenAI",
-    "context_length": 1050000,
-    "is_free": false,
-    "pricing": {
-      "prompt": 0.75,
-      "completion": 3.75
-    },
-    "title": "New Model Launch: GPT-6.1 Terra (batch)",
-    "summary": "New model from OpenAI with 1050k context added to Netroot AI fleet."
-  },
-  {
-    "id": "launch-moonshotai_kimi_k3_1_pro-1795779301196",
-    "timestamp": "2026-11-27T11:35:01.196Z",
-    "date": "2026-11-27",
-    "type": "new_model",
-    "model_id": "moonshotai/kimi-k3.1-pro",
-    "name": "Kimi K3.1 Pro",
-    "provider": "Moonshot AI (Kimi)",
-    "context_length": 1048576,
-    "is_free": false,
-    "pricing": {
-      "prompt": 0.36,
-      "completion": 12.6
-    },
-    "title": "New Model Launch: Kimi K3.1 Pro",
-    "summary": "New model from Moonshot AI (Kimi) with 1049k context added to Netroot AI fleet."
   }
 ]

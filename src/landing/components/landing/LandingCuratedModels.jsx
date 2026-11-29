@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import {
@@ -130,7 +130,7 @@ const TITAN_MODELS = [
     badgeColor: 'sky',
     score: '88.6 MMLU',
     context: '128k',
-    desc: 'Meta’s latest open heavyweight champion, offering near-frontier performance at a fraction of compute cost.',
+    desc: 'Meta�s latest open heavyweight champion, offering near-frontier performance at a fraction of compute cost.',
     tags: ['Open Source', 'Meta Fleet', 'Cost Efficient'],
   },
 ];
@@ -165,7 +165,7 @@ export default function LandingCuratedModels() {
       {/* Background Radial Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-blue-600/5 rounded-full blur-[120px] pointer-events-none -z-10" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-8 lg:px-12">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-panel border border-indigo-500/30 text-xs font-semibold text-indigo-300 mb-4">
@@ -226,7 +226,7 @@ export default function LandingCuratedModels() {
           </div>
         </div>
 
-        {/* ── CATEGORY 1: FREE FOREVER FLEET ── */}
+        {/* -- CATEGORY 1: FREE FOREVER FLEET -- */}
         {activeCategory === 'free' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {FREE_MODELS.map((model) => (
@@ -278,7 +278,7 @@ export default function LandingCuratedModels() {
           </div>
         )}
 
-        {/* ── CATEGORY 2: INDUSTRY TITANS ── */}
+        {/* -- CATEGORY 2: INDUSTRY TITANS -- */}
         {activeCategory === 'titans' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {TITAN_MODELS.map((model) => (
@@ -327,7 +327,7 @@ export default function LandingCuratedModels() {
           </div>
         )}
 
-        {/* ── CATEGORY 3: MEDIA & MULTIMODAL FLEET ── */}
+        {/* -- CATEGORY 3: MEDIA & MULTIMODAL FLEET -- */}
         {activeCategory === 'media' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {MEDIA_MODELS.map((model) => (
@@ -363,7 +363,7 @@ export default function LandingCuratedModels() {
           </div>
         )}
 
-        {/* ── 🚀 THE "UNLOCK 450+ FLEET" CYBER GATEWAY CARD ── */}
+        {/* -- ?? THE "UNLOCK 450+ FLEET" CYBER GATEWAY CARD -- */}
         <div className="mt-10 rounded-3xl p-6 sm:p-8 bg-[#0c0f18] border border-slate-800 relative overflow-hidden shadow-2xl laser-border">
           {/* Background Grid Accent */}
           <div className="absolute inset-0 bg-[radial-gradient(#2563eb_1px,transparent_1px)] [background-size:16px_16px] opacity-15 pointer-events-none" />

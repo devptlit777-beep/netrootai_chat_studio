@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getModelPricingDisplay, getPerMillionRates, estimateModelSampleCost } from '../../lib/modelPricing';
 import {
   X,
   Share2,
@@ -80,21 +81,18 @@ export default function ModelDetailModal({
   if (!isOpen || !model) return null;
 
   // Format numbers & rates
-  const promptRatePer1M = model.calculated_pricing?.prompt
-    ? (model.calculated_pricing.prompt * 1000000).toFixed(2)
-    : '0.00';
-  const compRatePer1M = model.calculated_pricing?.completion
-    ? (model.calculated_pricing.completion * 1000000).toFixed(2)
-    : '0.00';
-  const imageRate = model.calculated_pricing?.image
+  const { promptPer1M: rawP1M, compPer1M: rawC1M } = getPerMillionRates(model);
+  const promptRatePer1M = rawP1M.toFixed(2);
+  const compRatePer1M = rawC1M.toFixed(2);
+  const imageRate = model.calculated_pricing?.image > 0
     ? Number(model.calculated_pricing.image).toFixed(4)
     : '0.00';
 
   // Base pricing
-  const basePrompt = model.base_pricing?.prompt
+  const basePrompt = model.base_pricing?.prompt > 0
     ? (model.base_pricing.prompt * 1000000).toFixed(2)
     : '0.00';
-  const baseComp = model.base_pricing?.completion
+  const baseComp = model.base_pricing?.completion > 0
     ? (model.base_pricing.completion * 1000000).toFixed(2)
     : '0.00';
 
@@ -111,28 +109,8 @@ export default function ModelDetailModal({
   const isGenerativeImage = model.media_category === 'image';
   const isGenerativeAudio = model.media_category === 'audio';
   const isMediaModel = isGenerativeVideo || isGenerativeImage || isGenerativeAudio;
-  const mediaGenCost = (() => {
-    if (isGenerativeVideo) {
-      const v = Number(model.calculated_pricing?.video || 0.12);
-      return { cost: `$${v.toFixed(2)}`, unit: 'sec of video' };
-    }
-    if (isGenerativeAudio) {
-      if (model.is_free) return { cost: '$0.00', unit: 'free music generation' };
-      const a = Number(model.calculated_pricing?.audio || 0);
-      if (a >= 0.001) return { cost: `$${a.toFixed(3)}`, unit: 'synthesis / track' };
-      if (model.calculated_pricing?.prompt > 0 || model.calculated_pricing?.completion > 0) {
-        return { cost: `$${promptRatePer1M}`, unit: 'per 1M input tokens' };
-      }
-      return { cost: '$0.006', unit: 'synthesis / track' };
-    }
-    if (model.is_free) return { cost: '$0.00', unit: 'free image generation' };
-    const img = Number(model.calculated_pricing?.image || 0);
-    if (img >= 0.001) return { cost: `$${img.toFixed(3)}`, unit: 'generated image' };
-    if (model.calculated_pricing?.prompt > 0 || model.calculated_pricing?.completion > 0) {
-      return { cost: `$${promptRatePer1M}`, unit: 'per 1M input tokens' };
-    }
-    return { cost: '$0.040', unit: 'generated image' };
-  })();
+  const pricingDisplay = getModelPricingDisplay(model);
+  const mediaGenCost = { cost: pricingDisplay.cost, unit: pricingDisplay.unit };
 
   // Authentic Benchmarks
   const benchmarks = getModelBenchmarks(model);
@@ -144,12 +122,7 @@ export default function ModelDetailModal({
   const calcTokens = Math.round(calculatorWords * 1.33);
   const promptTokens = Math.round(calcTokens * 0.3);
   const compTokens = Math.round(calcTokens * 0.7);
-  const estimatedCost = model.is_free
-    ? '0.00'
-    : (
-      (promptTokens * (model.calculated_pricing?.prompt || 0)) +
-      (compTokens * (model.calculated_pricing?.completion || 0))
-    ).toFixed(4);
+  const estimatedCost = estimateModelSampleCost(model, calculatorWords) ?? 'Varies';
 
   // Supported parameters list
   const params = Array.isArray(model.supported_parameters) ? model.supported_parameters : [];

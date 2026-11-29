@@ -26,7 +26,7 @@ export default function LandingStudiosShowcase() {
 
   return (
     <section className="py-24 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-28">
+      <div className="w-full px-4 sm:px-8 lg:px-12 space-y-28">
 
         {/* ══════════════════════════════════════════════════════════════════
             STUDIO 1: NETROOT AI PPT STUDIO

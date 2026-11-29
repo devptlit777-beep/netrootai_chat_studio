@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Terminal,
@@ -86,7 +86,7 @@ export default function LandingDeveloperGateway() {
       {/* Background Subtle Mesh */}
       <div className="absolute top-1/2 right-1/4 w-[600px] h-[400px] bg-blue-600/5 rounded-full blur-[120px] pointer-events-none -z-10" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           {/* Left Column: Description & Enterprise Pillars */}
           <div className="lg:col-span-5 space-y-6">
@@ -103,7 +103,7 @@ export default function LandingDeveloperGateway() {
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Drop-in replacement for OpenAI’s SDK. Simply swap your <code className="text-blue-300 font-mono bg-white/5 px-1.5 py-0.5 rounded">baseURL</code> to route requests across Claude 3.5 Sonnet, GPT-4o, DeepSeek R1, Llama 3.3, and 500+ models with enterprise governance.
+              Drop-in replacement for OpenAI�s SDK. Simply swap your <code className="text-blue-300 font-mono bg-white/5 px-1.5 py-0.5 rounded">baseURL</code> to route requests across Claude 3.5 Sonnet, GPT-4o, DeepSeek R1, Llama 3.3, and 500+ models with enterprise governance.
             </p>
 
             {/* Feature Grid */}
@@ -162,7 +162,7 @@ export default function LandingDeveloperGateway() {
                 to="/docs"
                 className="text-xs font-semibold text-slate-300 hover:text-white px-3 py-2 transition-colors"
               >
-                View API Docs →
+                View API Docs ?
               </Link>
             </div>
           </div>
@@ -253,7 +253,7 @@ export default function LandingDeveloperGateway() {
         onClose={() => setShowAuthModal(false)}
         title="NetRoot Developer API Key"
         subtitle="Create a developer account or sign in to generate live production API keys and claim 100,000 free starter tokens with drop-in OpenAI SDK compatibility."
-        badge="Developer Gateway • Authentication Required"
+        badge="Developer Gateway � Authentication Required"
         feature="api"
         redirectUrl={`${APP_URL}/login?redirect=/workspace?tab=keys`}
       />

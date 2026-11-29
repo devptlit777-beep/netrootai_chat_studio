@@ -1258,7 +1258,22 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
   const [messages, setMessages] = useState([]);
   const [enabledPlugins, setEnabledPlugins] = useState([]);
   const [input, setInput] = useState('');
-  const [model, setModel] = useState('openai/gpt-oss-20b');
+  const [model, setModel] = useState(() => {
+    try {
+      return localStorage.getItem('netroot_selected_model') || 'openai/gpt-oss-20b';
+    } catch {
+      return 'openai/gpt-oss-20b';
+    }
+  });
+  const [recentModels, setRecentModels] = useState(() => {
+    try {
+      const raw = localStorage.getItem('netroot_recent_models');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+    } catch {
+      return [];
+    }
+  });
   const [showModelMenu, setShowModelMenu] = useState(false);
   const [modelMenuLayout, setModelMenuLayout] = useState({ openUpwards: true, maxHeight: 384 });
   const modelMenuBtnRef = useRef(null);
@@ -1529,13 +1544,46 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
     return () => { cancelled = true; };
   }, []);
 
-  // Sync selected model from URL query parameter (e.g. ?model=...)
+  // Sync selected model from URL query parameter (e.g. ?model=...) or restore per-user saved model
   useEffect(() => {
     const qModel = searchParams.get('model');
     if (qModel) {
       setModel(qModel);
+      return;
     }
-  }, [searchParams]);
+    if (user?.id) {
+      try {
+        const saved = localStorage.getItem(`netroot_selected_model_${user.id}`);
+        if (saved) setModel(saved);
+        const savedRecent = localStorage.getItem(`netroot_recent_models_${user.id}`);
+        if (savedRecent) {
+          const parsed = JSON.parse(savedRecent);
+          if (Array.isArray(parsed)) setRecentModels(parsed.slice(0, 6));
+        }
+      } catch {}
+    }
+  }, [searchParams, user?.id]);
+
+  // Persist selected model & recent models across reloads and browser restarts
+  useEffect(() => {
+    if (!model) return;
+    try {
+      localStorage.setItem('netroot_selected_model', model);
+      if (user?.id) {
+        localStorage.setItem(`netroot_selected_model_${user.id}`, model);
+      }
+      setRecentModels(prev => {
+        const next = [model, ...prev.filter(id => id !== model)].slice(0, 6);
+        try {
+          localStorage.setItem('netroot_recent_models', JSON.stringify(next));
+          if (user?.id) {
+            localStorage.setItem(`netroot_recent_models_${user.id}`, JSON.stringify(next));
+          }
+        } catch {}
+        return next;
+      });
+    } catch {}
+  }, [model, user?.id]);
 
   useEffect(() => {
     if (!session?.access_token) return;
@@ -1553,10 +1601,10 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
   const isModelBlocked = modelLimit != null && modelUsed >= modelLimit;
 
   useEffect(() => {
-    if (model && activeModelIds.size > 0 && !activeModelIds.has(model) && !ALL_MODELS.some(m => m.id === model)) {
+    if (dynamicModels.length > 0 && model && activeModelIds.size > 0 && !activeModelIds.has(model) && !ALL_MODELS.some(m => m.id === model)) {
       setModel(activeModelsList[0].id);
     }
-  }, [activeModelsList.length]);
+  }, [dynamicModels.length, activeModelsList.length]);
 
   const freeLimit = planLimits.free?.dailyTokenLimit || DEFAULT_PLAN_LIMITS.free.dailyTokenLimit;
   const freeModelsCount = planLimits.free?.allowedModels?.length || DEFAULT_PLAN_LIMITS.free.allowedModels.length;
@@ -1764,6 +1812,24 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
     }
   }, [threadId, threads]);
 
+  const getVersionText = (entry) => (typeof entry === 'string' ? entry : (entry?.text ?? ''));
+
+  async function persistMessageInsert(payload) {
+    const { error } = await supabase.from("messages").insert(payload);
+    if (error && (error.message?.includes('versions') || error.message?.includes('version_index'))) {
+      const { versions, version_index, ...fallback } = payload;
+      await supabase.from("messages").insert(fallback);
+    }
+  }
+
+  async function persistMessageUpdate(id, payload) {
+    const { error } = await supabase.from("messages").update(payload).eq("id", id);
+    if (error && (error.message?.includes('versions') || error.message?.includes('version_index'))) {
+      const { versions, version_index, ...fallback } = payload;
+      await supabase.from("messages").update(fallback).eq("id", id);
+    }
+  }
+
   async function loadMessages(threadId) {
     // Never wipe out messages if currently active streaming in this thread
     if (sendingRef.current) return;
@@ -1777,7 +1843,21 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
     if (data) {
       // Guard against race condition: don't overwrite if sending started during fetch
       if (sendingRef.current) return;
-      setMessages(data);
+      const hydrated = data.map(m => {
+        const rawVersions = Array.isArray(m.versions) && m.versions.length > 0
+          ? m.versions
+          : (m.content ? [m.content] : []);
+        const idx = typeof m.version_index === 'number' && m.version_index >= 0 && m.version_index < rawVersions.length
+          ? m.version_index
+          : Math.max(0, rawVersions.length - 1);
+        return {
+          ...m,
+          content: getVersionText(rawVersions[idx]) || m.content,
+          versions: rawVersions,
+          versionIndex: idx,
+        };
+      });
+      setMessages(hydrated);
       setShowStickyPrompt(false);
 
       // Auto-rename older threads if title is generic (e.g. Hello, Hi, Hy, etc.)
@@ -1953,16 +2033,72 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
     setAttachedFiles(prev => prev.filter(a => a.id !== id));
   }
 
-  const switchVersion = (msgIndex, newIdx) => {
+  const switchVersion = async (msgIndex, newIdx) => {
+    const current = messages[msgIndex];
+    if (!current?.versions || newIdx < 0 || newIdx >= current.versions.length) return;
+
+    const curIdx = current.versionIndex ?? Math.max(0, current.versions.length - 1);
+    if (curIdx === newIdx) return;
+
+    const isUserBranch = current.role === 'user';
+    const currentTail = isUserBranch ? messages.slice(msgIndex + 1) : [];
+    const updatedVersions = [...current.versions];
+
+    if (isUserBranch) {
+      updatedVersions[curIdx] = {
+        text: getVersionText(updatedVersions[curIdx]) || current.content,
+        tail: currentTail,
+      };
+    }
+
+    const nextEntry = updatedVersions[newIdx];
+    const nextContent = getVersionText(nextEntry);
+    const hasBranchTail = isUserBranch && nextEntry && typeof nextEntry === 'object' && Array.isArray(nextEntry.tail);
+    const nextTail = hasBranchTail ? nextEntry.tail : null;
+
     setMessages(prev => {
+      const updatedTarget = {
+        ...prev[msgIndex],
+        versions: updatedVersions,
+        versionIndex: newIdx,
+        content: nextContent,
+      };
+      if (nextTail !== null) {
+        return [...prev.slice(0, msgIndex), updatedTarget, ...nextTail];
+      }
       const copy = [...prev];
-      const target = { ...copy[msgIndex] };
-      if (!target.versions || newIdx < 0 || newIdx >= target.versions.length) return prev;
-      target.versionIndex = newIdx;
-      target.content = target.versions[newIdx];
-      copy[msgIndex] = target;
+      copy[msgIndex] = updatedTarget;
       return copy;
     });
+
+    if (current.id) {
+      await persistMessageUpdate(current.id, {
+        content: nextContent,
+        versions: updatedVersions,
+        version_index: newIdx,
+      });
+    }
+
+    if (nextTail !== null) {
+      const staleIds = currentTail.map(m => m.id).filter(Boolean);
+      if (staleIds.length > 0) {
+        await supabase.from("messages").delete().in("id", staleIds);
+      }
+      for (const m of nextTail) {
+        if (!m?.id || !m?.content) continue;
+        const mVersions = Array.isArray(m.versions) && m.versions.length > 0 ? m.versions : [m.content];
+        const mIdx = typeof m.versionIndex === 'number' ? m.versionIndex : Math.max(0, mVersions.length - 1);
+        await persistMessageInsert({
+          id: m.id,
+          thread_id: m.thread_id || current.thread_id || threadId,
+          role: m.role,
+          content: m.content,
+          versions: mVersions,
+          version_index: mIdx,
+          created_at: m.created_at || new Date().toISOString(),
+        });
+      }
+    }
   };
 
   async function executeAiStream({
@@ -2101,13 +2237,19 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
         } : m));
 
         if (isRegeneration) {
-          await supabase.from("messages").update({ content: aiContent }).eq("id", aiMsgId);
+          await persistMessageUpdate(aiMsgId, {
+            content: aiContent,
+            versions: finalVersions,
+            version_index: finalVersions.length - 1,
+          });
         } else {
-          await supabase.from("messages").insert({
+          await persistMessageInsert({
             id: aiMsgId,
             thread_id: thread.id,
             role: "assistant",
             content: aiContent,
+            versions: finalVersions,
+            version_index: 0,
           });
         }
 
@@ -2210,11 +2352,13 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
 
       setMessages(prev => [...prev, userMsg]);
 
-      await supabase.from("messages").insert({
+      await persistMessageInsert({
         id: userMsg.id,
         thread_id: thread.id,
         role: "user",
         content: storedContent,
+        versions: [storedContent],
+        version_index: 0,
       });
 
       const attachmentsSnapshot = [...attachedFiles];
@@ -2286,10 +2430,18 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
     isUserScrolledUpRef.current = false;
 
     const trimmedNew = newText.trim();
+    const curIdx = targetUserMsg.versionIndex ?? Math.max(0, (targetUserMsg.versions?.length || 1) - 1);
+    const currentTail = messages.slice(msgIndex + 1).filter(m => m.content && m.content.trim());
     const existingVersions = targetUserMsg.versions?.length
-      ? targetUserMsg.versions
+      ? [...targetUserMsg.versions]
       : [targetUserMsg.content];
-    const newVersions = [...existingVersions, trimmedNew];
+
+    existingVersions[curIdx] = {
+      text: getVersionText(existingVersions[curIdx]) || targetUserMsg.content,
+      tail: currentTail,
+    };
+
+    const newVersions = [...existingVersions, { text: trimmedNew, tail: [] }];
 
     const updatedUserMsg = {
       ...targetUserMsg,
@@ -2298,7 +2450,16 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
       versionIndex: newVersions.length - 1,
     };
 
-    await supabase.from("messages").update({ content: trimmedNew }).eq("id", targetUserMsg.id);
+    await persistMessageUpdate(targetUserMsg.id, {
+      content: trimmedNew,
+      versions: newVersions,
+      version_index: newVersions.length - 1,
+    });
+
+    const staleIds = messages.slice(msgIndex + 1).map(m => m.id).filter(Boolean);
+    if (staleIds.length > 0) {
+      await supabase.from("messages").delete().in("id", staleIds);
+    }
 
     const historyBefore = messages.slice(0, msgIndex);
     const aiMsgId = crypto.randomUUID();
@@ -3483,6 +3644,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
                                 <div className="flex flex-wrap gap-1">
                                   {[
                                     { id: 'all', label: 'All' },
+                                    { id: 'recent', label: '🕒 Recent' },
                                     { id: 'free', label: '🆓 Free' },
                                     { id: 'vision', label: '👁️ Vision' },
                                     { id: 'coding', label: '💻 Coding' },
@@ -3512,7 +3674,11 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
 
                               <div className="overflow-y-auto flex-1 divide-y divide-transparent py-1">
                                 {(() => {
-                                  const filteredModels = activeModelsList.filter(m => {
+                                  const recentList = recentModels
+                                    .map(id => activeModelsList.find(m => m.id === id))
+                                    .filter(Boolean);
+
+                                  const filteredModels = (modelFilter === 'recent' ? recentList : activeModelsList).filter(m => {
                                     const idLower = (m.id || '').toLowerCase();
                                     const labelLower = (m.label || '').toLowerCase();
                                     const tagLower = (m.tag || '').toLowerCase();
@@ -3559,9 +3725,18 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
                                     );
                                   }
 
-                                  return filteredModels.map((m, idx) => (
+                                  const orderedModels = (!modelSearch.trim() && modelFilter === 'all' && recentList.length > 0)
+                                    ? [...recentList, ...filteredModels.filter(m => !recentModels.includes(m.id))]
+                                    : filteredModels;
+
+                                  return orderedModels.map((m, idx) => (
                                     <React.Fragment key={m.id}>
-                                      {!modelSearch.trim() && modelFilter === 'all' && idx === 5 && (
+                                      {!modelSearch.trim() && modelFilter === 'all' && recentList.length > 0 && idx === 0 && (
+                                        <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-blue-400">
+                                          Recently Used
+                                        </div>
+                                      )}
+                                      {!modelSearch.trim() && modelFilter === 'all' && idx === (recentList.length > 0 ? recentList.length : 5) && (
                                         <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 border-t border-inherit mt-1">
                                           More Models
                                         </div>

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import {
   CreditCard,
   Check,
@@ -16,17 +16,17 @@ const APP_URL = '';
 
 const COMPARISON_ROWS = [
   { feature: 'Daily Token Limit', free: '50,000 tokens', pro: '200,000 tokens', enterprise: 'Unlimited / Custom' },
-  { feature: 'Monthly Free Wallet Credits', free: '—', pro: '$10.00 / month ($30 / 3 mo)', enterprise: 'Custom allocation' },
+  { feature: 'Monthly Free Wallet Credits', free: '�', pro: '$10.00 / month ($30 / 3 mo)', enterprise: 'Custom allocation' },
   { feature: 'NetRoot High-Speed Models', free: 'Included (100% Free)', pro: 'Included', enterprise: 'Included' },
   { feature: 'Frontier Models (Claude 3.5, GPT-4o)', free: 'Preview only', pro: 'All 500+ Unlocked', enterprise: 'All 500+ Unlocked' },
   { feature: 'PPT Studio Presentation Generation', free: '2 Lifetime Presentations', pro: 'Unlimited AI Presentations & Edits', enterprise: 'Unlimited Lifetime Edits' },
   { feature: 'Binary .pptx PowerPoint Export', free: 'Included (.pptx)', pro: 'Full Unrestricted (.pptx)', enterprise: 'Full Unrestricted (.pptx)' },
-  { feature: 'Studio-Grade Image Generation', free: '—', pro: '10 FLUX images / month', enterprise: 'Custom allocation' },
+  { feature: 'Studio-Grade Image Generation', free: '�', pro: '10 FLUX images / month', enterprise: 'Custom allocation' },
   { feature: 'Plugins (Web Search, PDF.js, Math)', free: 'Core plugins', pro: 'All 13+ plugins', enterprise: 'All 13+ plugins' },
   { feature: 'Developer API Keys', free: 'Sandbox only', pro: 'Production Keys', enterprise: 'Multi-Key Quotas' },
   { feature: 'PII Masking & Safety Guardrails', free: 'Standard', pro: 'Included', enterprise: 'Custom Rules' },
-  { feature: 'Semantic Caching (sub-5ms)', free: '—', pro: 'Included', enterprise: 'Dedicated Cache' },
-  { feature: 'BYOK (Bring Your Own Key)', free: '—', pro: '0% Platform Fee', enterprise: '0% Platform Fee' },
+  { feature: 'Semantic Caching (sub-5ms)', free: '�', pro: 'Included', enterprise: 'Dedicated Cache' },
+  { feature: 'BYOK (Bring Your Own Key)', free: '�', pro: '0% Platform Fee', enterprise: '0% Platform Fee' },
   { feature: 'Audit Logs Retention', free: '24 hours', pro: '30 days', enterprise: 'Unlimited' },
   { feature: 'Support Level', free: 'Community', pro: 'Priority Email', enterprise: 'Dedicated SLA' },
 ];
@@ -37,11 +37,11 @@ export default function PricingPage() {
       {/* Background Aurora */}
       <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-blue-600/5 rounded-full blur-[120px] pointer-events-none -z-10" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
+      <div className="w-full px-4 sm:px-8 lg:px-12 space-y-20">
         {/* Main Pricing Cards & Estimator */}
         <LandingPricingWallet />
 
-        {/* ── Feature Comparison Matrix Table ── */}
+        {/* -- Feature Comparison Matrix Table -- */}
         <div className="space-y-6">
           <div className="text-center max-w-xl mx-auto space-y-1">
             <h3 className="text-2xl sm:text-3xl font-extrabold text-white">Full Feature Comparison</h3>
@@ -74,7 +74,7 @@ export default function PricingPage() {
           </div>
         </div>
 
-        {/* ── FAQ ── */}
+        {/* -- FAQ -- */}
         <LandingFaq />
       </div>
     </div>

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -50,7 +50,7 @@ export default function DevelopersPage() {
       {/* Background Aurora */}
       <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-blue-600/5 rounded-full blur-[120px] pointer-events-none -z-10" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
+      <div className="w-full px-4 sm:px-8 lg:px-12 space-y-20">
         {/* Page Hero */}
         <div className="text-center max-w-4xl mx-auto space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-panel border border-blue-500/30 text-xs font-semibold text-blue-300">
@@ -87,10 +87,10 @@ export default function DevelopersPage() {
           </div>
         </div>
 
-        {/* ── Interactive Code Playground ── */}
+        {/* -- Interactive Code Playground -- */}
         <LandingDeveloperGateway />
 
-        {/* ── Live PII Masking Demonstration ── */}
+        {/* -- Live PII Masking Demonstration -- */}
         <div className="rounded-3xl glass-panel p-6 sm:p-8 border border-white/10 space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-mono text-blue-400">
@@ -133,7 +133,7 @@ export default function DevelopersPage() {
         onClose={() => setShowAuthModal(false)}
         title="NetRoot Developer API Key"
         subtitle="Create a developer account or sign in to generate live production API keys and claim 100,000 free starter tokens with drop-in OpenAI SDK compatibility."
-        badge="Developer Gateway • Authentication Required"
+        badge="Developer Gateway � Authentication Required"
         feature="api"
         redirectUrl={`${APP_URL}/login?redirect=/workspace?tab=keys`}
       />

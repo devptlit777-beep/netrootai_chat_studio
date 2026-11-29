@@ -126,7 +126,7 @@ const NODE_CATEGORIES = [
   {
     category: 'AI Generative & Inpainting',
     color: 'from-purple-500/20 to-purple-600/5 border-purple-500/30 text-purple-400',
-    badge: 'OpenRouter & Groq Models',
+    badge: 'NetRoot AI Unified Models',
     description: 'Direct frontier image diffusion and smart localized inpainting powered by Black Forest Labs & ByteDance.',
     nodes: [
       { name: 'AI Image Edit', model: 'flux-3-image-klein', desc: 'Full image re-imagination guided by natural language prompts' },
@@ -178,7 +178,7 @@ const ENGINE_SPECS = [
   { label: 'DAG Execution Engine', val: 'Topological Sort', sub: 'Cycle detection & dependency validation before run' },
   { label: 'Video Export Limits', val: '480p to 4K', sub: 'Up to 30s clips with custom aspect ratios' },
   { label: 'Supported Nodes', val: '45+ Production Nodes', sub: 'Spanning Image, Video, Audio, and LLM Text' },
-  { label: 'Local Persistence', val: 'Zero Data Loss', sub: 'Auto-saves canvas state to localStorage & SQLite/JSON' },
+  { label: 'Cloud & Browser Sync', val: 'Zero Data Loss', sub: 'Auto-saves canvas state locally and to your workspace vault' },
 ];
 
 export default function WorkflowStudioPage() {
@@ -231,7 +231,7 @@ export default function WorkflowStudioPage() {
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20">
+      <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 pt-24 pb-20">
 
         {/* ── HERO SECTION ─────────────────────────────────────────────────── */}
         <div className="text-center max-w-3xl mx-auto pt-6 pb-12">
@@ -574,8 +574,8 @@ export default function WorkflowStudioPage() {
                     <span className="text-purple-400 font-bold">Lossless Subprocess Audio Merge</span>
                   </div>
                   <div className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5">
-                    <span className="text-slate-400">Local Persistence</span>
-                    <span className="text-blue-400 font-bold">Session & SQLite Saved Vault</span>
+                    <span className="text-slate-400">Workflow Persistence</span>
+                    <span className="text-blue-400 font-bold">Session &amp; Cloud Saved Vault</span>
                   </div>
                 </div>
               </div>
@@ -682,14 +682,14 @@ export default function WorkflowStudioPage() {
             <div className="p-5 rounded-2xl border border-white/10 bg-white/[0.02]">
               <h3 className="text-sm font-bold text-white">What models power the video and image generation?</h3>
               <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                We connect directly to high-throughput OpenRouter models: Black Forest Labs FLUX-3 Klein, ByteDance Seedream 5.5, Alibaba Wan 3.0 & Wan 3.0 Prime (Video), HeyGen Video 1, ByteDance Seedance 2.5, and HeyGen Voice 1 Turbo for speech.
+                We route directly across NetRoot AI's high-throughput frontier models: Black Forest Labs FLUX-3 Klein, ByteDance Seedream 5.5, Alibaba Wan 3.0 &amp; Wan 3.0 Prime (Video), HeyGen Video 1, ByteDance Seedance 2.5, and HeyGen Voice 1 Turbo for speech.
               </p>
             </div>
 
             <div className="p-5 rounded-2xl border border-white/10 bg-white/[0.02]">
               <h3 className="text-sm font-bold text-white">Can I save my custom workflows and reuse them later?</h3>
               <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                Yes. The Studio includes a Saved Workflows system (`/api/saved-workflows`) where you can name and persist your node networks. You can reload them with all node parameters intact or browse our pre-built workflow templates anytime.
+                Yes. The Studio includes a Saved Workflows vault where you can name and persist your node networks. You can reload them with all node parameters intact or browse our pre-built workflow templates anytime.
               </p>
             </div>
 
@@ -703,7 +703,7 @@ export default function WorkflowStudioPage() {
             <div className="p-5 rounded-2xl border border-white/10 bg-white/[0.02]">
               <h3 className="text-sm font-bold text-white">Do I need a high-end local GPU to run these workflows?</h3>
               <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                No. All compute executes on cloud cluster GPUs and the dedicated FastAPI backend (`backend.py`). You only need a modern web browser to pan, zoom, and wire the canvas.
+                No. All compute executes on NetRoot AI cloud cluster GPUs and our dedicated inference backend. You only need a modern web browser to pan, zoom, and wire the canvas.
               </p>
             </div>
           </div>

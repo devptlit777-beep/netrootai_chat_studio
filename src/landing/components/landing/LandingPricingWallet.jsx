@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import LoginGateModal from '../common/LoginGateModal';
@@ -27,7 +27,7 @@ export default function LandingPricingWallet() {
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-blue-600/5 rounded-full blur-[120px] pointer-events-none -z-10" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-8 lg:px-12">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-panel border border-amber-500/30 text-xs font-semibold text-amber-300 mb-4">
@@ -46,7 +46,7 @@ export default function LandingPricingWallet() {
             Start completely free with zero credit card required. Upgrade to Pro for full 500+ model access or deposit flexible credits in your pay-as-you-go wallet.
           </p>
 
-          {/* ── Billing Cycle Duration Switcher (Synced with Dashboard Pricing) ── */}
+          {/* -- Billing Cycle Duration Switcher (Synced with Dashboard Pricing) -- */}
           <div className="mt-8 inline-flex items-center gap-2 p-1.5 rounded-2xl bg-white/[0.04] border border-white/10 shadow-xl backdrop-blur-md">
             <button
               type="button"
@@ -76,12 +76,12 @@ export default function LandingPricingWallet() {
           </div>
           <p className="text-xs mt-3 font-medium text-emerald-400">
             {months === 3
-              ? '✨ Special: $60 billed every 3 months (Includes $30 Free Wallet Credits)'
-              : '✨ $20 billed every month (Includes $10 Free Wallet Credits)'}
+              ? '? Special: $60 billed every 3 months (Includes $30 Free Wallet Credits)'
+              : '? $20 billed every month (Includes $10 Free Wallet Credits)'}
           </p>
         </div>
 
-        {/* ── 3 Main Plan Cards ── */}
+        {/* -- 3 Main Plan Cards -- */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
           {/* Plan 1: Free Tier */}
           <div className="rounded-3xl glass-panel p-7 border border-white/10 flex flex-col justify-between glass-panel-hover">
@@ -225,7 +225,7 @@ export default function LandingPricingWallet() {
               }}
               className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
             >
-              <span>{user ? `Upgrade to Pro ($${months === 3 ? '60' : '20'}) in Billing` : "Upgrade to Pro — Instant Activation"}</span>
+              <span>{user ? `Upgrade to Pro ($${months === 3 ? '60' : '20'}) in Billing` : "Upgrade to Pro � Instant Activation"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -294,13 +294,13 @@ export default function LandingPricingWallet() {
 
         </div>
 
-      {/* ── Guest Login Pop-up Modal ── */}
+      {/* -- Guest Login Pop-up Modal -- */}
       <LoginGateModal
         isOpen={showAuthGate}
         onClose={() => setShowAuthGate(false)}
         title="Sign In to Manage Billing & Plans"
         subtitle="Create a free account or sign in to activate NetRoot AI Pro, manage wallet balances, and unlock 500+ frontier AI models."
-        badge="SECURE STRIPE CHECKOUT • INSTANT ACTIVATION"
+        badge="SECURE STRIPE CHECKOUT � INSTANT ACTIVATION"
         feature="chat"
         redirectUrl={authGateTarget}
       />

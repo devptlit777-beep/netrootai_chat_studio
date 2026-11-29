@@ -304,7 +304,7 @@ export default function ImageStudioPage() {
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#07080c] via-[#07080c]/70 to-transparent pointer-events-none" />
 
         {/* Hero Content */}
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 flex flex-col justify-between h-full">
+        <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 py-14 flex flex-col justify-between h-full">
           
           <div className="max-w-2xl space-y-4">
             {/* Capability Badges above Title (like NetRoot Studio) */}
@@ -387,7 +387,7 @@ export default function ImageStudioPage() {
       {/* ══════════════════════════════════════════════════════════════════
           2. LATENT DIFFUSION FIDELITY SLIDER (SKETCH VS HIGH-RES)
          ══════════════════════════════════════════════════════════════════ */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-6">
+      <section className="w-full px-4 sm:px-8 lg:px-12 py-16 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 pb-4 border-b border-white/[0.08]">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-mono text-blue-400 font-semibold uppercase tracking-wider mb-1">
@@ -470,7 +470,7 @@ export default function ImageStudioPage() {
       {/* ══════════════════════════════════════════════════════════════════
           3. CURATED 12 HIGH RESOLUTION IMAGES GALLERY
          ══════════════════════════════════════════════════════════════════ */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <section className="w-full px-4 sm:px-8 lg:px-12 py-10 space-y-8">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-mono text-blue-400 font-semibold uppercase tracking-wider mb-1">

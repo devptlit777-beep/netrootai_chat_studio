@@ -314,7 +314,7 @@ export default function MediaStudioPage() {
 
   return (
     <div className="pt-28 pb-24 overflow-hidden bg-[#090a0f]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
+      <div className="w-full px-4 sm:px-8 lg:px-12 space-y-20">
         {/* ══════════════════════════════════════════════════════════════════
             HERO: DEDICATED 4K AI IMAGE STUDIO (2-COLOR CLEAN MATTE)
            ══════════════════════════════════════════════════════════════════ */}

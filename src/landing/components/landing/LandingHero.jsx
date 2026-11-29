@@ -26,7 +26,7 @@ export default function LandingHero() {
       {/* Grid Pattern Overlay */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_35%,#000_70%,transparent_100%)] pointer-events-none z-0 opacity-40" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="w-full px-4 sm:px-8 lg:px-12 relative z-10">
         {/* ── Header Headline Group (100% Clean & Pristine - Zero Clutter) ── */}
         <div className="text-center max-w-4xl mx-auto mb-6 sm:mb-8">
           {/* Top Pill Badge */}

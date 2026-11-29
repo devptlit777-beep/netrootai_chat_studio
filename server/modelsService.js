@@ -546,18 +546,27 @@ export async function syncModelsFromOpenRouter() {
     const isEmb = !isVid && !isImg && !isAud && (raw._mediaType === 'embedding' || (raw.architecture?.output_modalities || []).includes('embeddings') || idLower.includes('embed') || idLower.includes('rerank'));
     const mediaCategory = isVid ? 'video' : isImg ? 'image' : isAud ? 'audio' : isEmb ? 'embedding' : 'chat';
 
-    const rawPrompt = Number(raw.pricing?.prompt || 0);
-    const rawComp = Number(raw.pricing?.completion || 0);
-    const rawImage = Number(raw.pricing?.image || raw.pricing?.image_output || (raw.pricing_skus?.image) || 0);
-    const rawReq = Number(raw.pricing?.request || 0);
-    const rawVideoSec = Number(
-      raw.pricing_skus?.duration_seconds_1080p ||
-      raw.pricing_skus?.duration_seconds ||
-      raw.pricing_skus?.duration_seconds_720p ||
-      (raw.pricing_skus?.cents_per_second_output ? Number(raw.pricing_skus.cents_per_second_output) / 100 : 0) ||
-      raw.pricing?.duration_seconds || 0
-    );
-    const rawAudio = Number(raw.pricing?.audio || raw.pricing?.audio_output || 0);
+    const safePos = (val) => {
+      const n = Number(val);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    };
+
+    const rawPrompt = safePos(raw.pricing?.prompt);
+    const rawComp = safePos(raw.pricing?.completion);
+    const rawImage = safePos(raw.pricing?.image) || safePos(raw.pricing?.image_output) || safePos(raw.pricing_skus?.image);
+    const rawReq = safePos(raw.pricing?.request);
+    const skuVideoVals = isVid && raw.pricing_skus
+      ? Object.values(raw.pricing_skus).map(safePos).filter(v => v > 0)
+      : [];
+    const rawVideoSec =
+      safePos(raw.pricing_skus?.duration_seconds_1080p) ||
+      safePos(raw.pricing_skus?.duration_seconds) ||
+      safePos(raw.pricing_skus?.duration_seconds_720p) ||
+      (safePos(raw.pricing_skus?.cents_per_second_output) ? safePos(raw.pricing_skus.cents_per_second_output) / 100 : 0) ||
+      safePos(raw.pricing?.duration_seconds) ||
+      safePos(raw.pricing?.video) ||
+      (skuVideoVals.length > 0 ? Math.min(...skuVideoVals) : 0);
+    const rawAudio = safePos(raw.pricing?.audio) || safePos(raw.pricing?.audio_output);
 
     const hasAnyCost = (
       rawPrompt > 0 ||
@@ -566,7 +575,7 @@ export async function syncModelsFromOpenRouter() {
       rawVideoSec > 0 ||
       rawAudio > 0 ||
       rawReq > 0 ||
-      Boolean(raw.pricing_skus && Object.values(raw.pricing_skus).some(v => Number(v) > 0))
+      Boolean(raw.pricing_skus && Object.values(raw.pricing_skus).some(v => safePos(v) > 0))
     );
 
     // Watertight Free Rule: Model is ONLY free if it officially has ':free' in ID OR is in NATIVE_GROQ_MODELS or lyria free preview!
@@ -574,12 +583,12 @@ export async function syncModelsFromOpenRouter() {
     const isNativeGroqFree = NATIVE_GROQ_MODELS.some(m => m.id === id);
     const isFree = !hasAnyCost && (isExplicitlyFreeSlug || isNativeGroqFree || id.includes('lyria-3'));
 
-    // Apply auto margin (default 20%)
+    // Apply auto margin strictly on real upstream pricing (no hardcoded fake media fallbacks)
     const calcPrompt = isFree ? 0 : rawPrompt * (1 + margin / 100);
     const calcComp = isFree ? 0 : rawComp * (1 + margin / 100);
-    const calcImage = isFree ? 0 : (rawImage > 0 ? rawImage * (1 + margin / 100) : (isImg ? 0.04 * (1 + margin / 100) : 0));
-    const calcVideo = isFree ? 0 : (rawVideoSec > 0 ? rawVideoSec * (1 + margin / 100) : (isVid ? 0.10 * (1 + margin / 100) : 0));
-    const calcAudio = isFree ? 0 : (rawAudio > 0 ? rawAudio * (1 + margin / 100) : 0);
+    const calcImage = isFree ? 0 : rawImage * (1 + margin / 100);
+    const calcVideo = isFree ? 0 : rawVideoSec * (1 + margin / 100);
+    const calcAudio = isFree ? 0 : rawAudio * (1 + margin / 100);
     const calcReq = isFree ? 0 : rawReq * (1 + margin / 100);
 
     const provider = deriveProvider(id, raw.name || id);

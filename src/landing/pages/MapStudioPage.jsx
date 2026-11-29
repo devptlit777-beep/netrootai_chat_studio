@@ -149,7 +149,7 @@ export default function MapStudioPage() {
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20">
+      <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 pt-24 pb-20">
 
         {/* ── HERO SECTION ─────────────────────────────────────────────────── */}
         <div className="text-center max-w-3xl mx-auto pt-6 pb-12">
@@ -546,7 +546,7 @@ export default function MapStudioPage() {
               Maps Embedded Directly Inside AI Chat
             </h2>
             <p className="text-sm text-slate-300 mt-3 leading-relaxed">
-              You don't even have to leave your conversation. When chatting with the AI Assistant, questions like <em>"Find best rated Italian restaurants near Brooklyn"</em> or <em>"How do I drive from Boston to Providence?"</em> automatically trigger the spatial engine (`createChatMap`) and render an interactive `MapResultCard` right inside the chat window.
+              You don't even have to leave your conversation. When chatting with the AI Assistant, questions like <em>"Find best rated Italian restaurants near Brooklyn"</em> or <em>"How do I drive from Boston to Providence?"</em> automatically trigger the spatial engine and render an interactive map card right inside the chat window.
             </p>
 
             <div className="mt-6 p-4 rounded-2xl border border-white/15 bg-black/60 font-mono text-xs text-slate-300">
@@ -581,7 +581,7 @@ export default function MapStudioPage() {
             <div className="p-5 rounded-2xl border border-white/10 bg-white/[0.02]">
               <h3 className="text-sm font-bold text-white">How does Map Studio protect API keys?</h3>
               <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                All requests to Google Places and Routes APIs pass through our secure backend (`/api/maps/*` and `/api/maps/photo`). The server attaches the authorized Google Maps Platform key, preventing client-side key leakage.
+                All requests to Google Places and Routes APIs pass through our secure backend proxy. The server attaches authorized credentials server-side, preventing client-side key exposure.
               </p>
             </div>
 
@@ -602,7 +602,7 @@ export default function MapStudioPage() {
             <div className="p-5 rounded-2xl border border-white/10 bg-white/[0.02]">
               <h3 className="text-sm font-bold text-white">Are there request limits?</h3>
               <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                Maps feature usage is managed according to your active workspace plan via `server/planLimits.js`, providing quota protection and rate limits to guarantee high availability.
+                Maps feature usage is managed according to your active NetRoot AI workspace plan, providing quota protection and rate limits to guarantee high availability.
               </p>
             </div>
           </div>

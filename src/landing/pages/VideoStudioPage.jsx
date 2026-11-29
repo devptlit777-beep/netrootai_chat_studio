@@ -339,7 +339,7 @@ export default function VideoStudioPage() {
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#07080c] via-[#07080c]/60 to-transparent pointer-events-none" />
 
         {/* Hero Content Container */}
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col justify-between h-full">
+        <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 py-16 flex flex-col justify-between h-full">
           
           {/* Left Text Block */}
           <div className="max-w-2xl space-y-5">
@@ -441,7 +441,7 @@ export default function VideoStudioPage() {
           2. IDEA.AI SIGNATURE HEADLINE & CONTINUOUS AUTO-PLAY STREAMS
          ══════════════════════════════════════════════════════════════════ */}
       <section className="py-16 space-y-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-8 lg:px-12">
           
           {/* Main Idea.ai Style Punchline */}
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 pb-6 border-b border-white/[0.08]">
@@ -470,7 +470,7 @@ export default function VideoStudioPage() {
 
         {/* ── ROW 1: 16:9 LANDSCAPE CINEMA STREAM (Continuous Infinite Gliding Marquee) ── */}
         <div className="space-y-3">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+          <div className="w-full px-4 sm:px-8 lg:px-12 flex items-center justify-between">
             <span className="text-xs font-mono text-slate-400 flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
               <strong className="text-white">16:9 Landscape Cinema</strong> (YouTube, Displays, Keynotes)
@@ -532,7 +532,7 @@ export default function VideoStudioPage() {
 
         {/* ── ROW 2: 9:16 PORTRAIT REELS STREAM (Continuous Reverse Gliding Marquee) ── */}
         <div className="space-y-4 pt-6">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+          <div className="w-full px-4 sm:px-8 lg:px-12 flex items-center justify-between">
             <span className="text-xs font-mono text-slate-400 flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
               <strong className="text-white">9:16 Portrait Reels & Shorts</strong> (TikTok, Instagram, Mobile Feeds)
@@ -594,7 +594,7 @@ export default function VideoStudioPage() {
       {/* ══════════════════════════════════════════════════════════════════
           3. MARKET VIDEO MODELS HUB (DIRECT REDIRECT TO /MODELS)
          ══════════════════════════════════════════════════════════════════ */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <section className="w-full px-4 sm:px-8 lg:px-12 py-10 space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <div className="inline-flex items-center gap-1.5 text-xs font-mono text-blue-400 font-semibold uppercase tracking-wider">
             <Cpu className="w-3.5 h-3.5" />

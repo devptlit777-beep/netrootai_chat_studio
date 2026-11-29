@@ -1,4 +1,4 @@
-ï»¿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -30,9 +30,9 @@ const TEMPLATES = [
   {
     id: 'saas-pitch',
     title: 'AI SaaS & Autonomous Agent Pitch Deck',
-    subtitle: 'Series A Investor Deck â€¢ 6 Boardroom Slides',
+    subtitle: 'Series A Investor Deck • 6 Boardroom Slides',
     category: 'Venture Capital & SaaS',
-    badge: '6 Slides â€¢ Pitch Ready',
+    badge: '6 Slides • Pitch Ready',
     themeName: 'Royal Blue & High-Tech Onyx',
     themeStyle: {
       stageBg: 'bg-[#080d1a] border-blue-500/30',
@@ -51,7 +51,7 @@ const TEMPLATES = [
       {
         slideNum: 1,
         type: 'cover',
-        badge: 'CONFIDENTIAL â€¢ SERIES A INVESTMENT MEMO',
+        badge: 'CONFIDENTIAL • SERIES A INVESTMENT MEMO',
         title: 'NetRoot Neural Systems',
         subtitle: 'Autonomous Foundation Infrastructure for Multi-Model Enterprise Workflows',
         meta: [
@@ -188,9 +188,9 @@ const TEMPLATES = [
   {
     id: 'board-strategy',
     title: 'Executive Board Strategy & Q4 Execution Plan',
-    subtitle: 'Strategic Review & Growth Mandate â€¢ 5 Boardroom Slides',
+    subtitle: 'Strategic Review & Growth Mandate • 5 Boardroom Slides',
     category: 'Corporate Strategy & Governance',
-    badge: '5 Slides â€¢ Board Ready',
+    badge: '5 Slides • Board Ready',
     themeName: 'Minimalist Slate & Frost Silver',
     themeStyle: {
       stageBg: 'bg-[#0e1219] border-slate-600/40',
@@ -209,7 +209,7 @@ const TEMPLATES = [
       {
         slideNum: 1,
         type: 'cover',
-        badge: 'EXECUTIVE COMMITTEE â€¢ BOARD OF DIRECTORS',
+        badge: 'EXECUTIVE COMMITTEE • BOARD OF DIRECTORS',
         title: 'Strategic Horizon 2026 - 2027',
         subtitle: 'Consolidating Multi-Model Intelligence into High-Margin Enterprise Workspaces',
         meta: [
@@ -316,9 +316,9 @@ const TEMPLATES = [
   {
     id: 'product-roadmap',
     title: 'Product Architecture & Engineering Blueprint',
-    subtitle: 'Technical Infrastructure & Scalability â€¢ 5 Technical Slides',
+    subtitle: 'Technical Infrastructure & Scalability • 5 Technical Slides',
     category: 'Engineering & Deep Tech',
-    badge: '5 Slides â€¢ Tech Specs',
+    badge: '5 Slides • Tech Specs',
     themeName: 'Cyber Obsidian & Emerald Green',
     themeStyle: {
       stageBg: 'bg-[#06130e] border-emerald-500/30',
@@ -337,7 +337,7 @@ const TEMPLATES = [
       {
         slideNum: 1,
         type: 'cover',
-        badge: 'ENGINEERING SPECIFICATION â€¢ ARCHITECTURE DOC',
+        badge: 'ENGINEERING SPECIFICATION • ARCHITECTURE DOC',
         title: 'Enterprise Neural Gateway v3.0',
         subtitle: 'High-Throughput, Sub-20ms Multi-Provider Load Balancing and Vector Synthesis Core',
         meta: [
@@ -440,9 +440,9 @@ const TEMPLATES = [
   {
     id: 'financial-growth',
     title: 'Financial Unit Economics & Investor Metrics',
-    subtitle: 'SaaS Metrics, Cohorts & Capital Efficiency â€¢ 5 Financial Slides',
+    subtitle: 'SaaS Metrics, Cohorts & Capital Efficiency • 5 Financial Slides',
     category: 'Finance & Venture Metrics',
-    badge: '5 Slides â€¢ Financial KPIs',
+    badge: '5 Slides • Financial KPIs',
     themeName: 'Midnight Charcoal & Amber Gold',
     themeStyle: {
       stageBg: 'bg-[#140f09] border-amber-500/30',
@@ -461,7 +461,7 @@ const TEMPLATES = [
       {
         slideNum: 1,
         type: 'cover',
-        badge: 'COMMERCIAL DYNAMICS â€¢ UNIT ECONOMICS MEMO',
+        badge: 'COMMERCIAL DYNAMICS • UNIT ECONOMICS MEMO',
         title: 'Scalable SaaS Unit Economics',
         subtitle: 'Demonstrating Superior Gross Margins, Rapid Payback, and Negative Net Churn',
         meta: [
@@ -557,9 +557,9 @@ const TEMPLATES = [
   {
     id: 'deep-research',
     title: 'Enterprise Research & AI Frontier Whitepaper',
-    subtitle: 'Multi-Agent Benchmarks & Empirical Evaluations â€¢ 5 Research Slides',
+    subtitle: 'Multi-Agent Benchmarks & Empirical Evaluations • 5 Research Slides',
     category: 'AI Research & Frontier Science',
-    badge: '5 Slides â€¢ Whitepaper',
+    badge: '5 Slides • Whitepaper',
     themeName: 'Cosmic Indigo & Violet Aurora',
     themeStyle: {
       stageBg: 'bg-[#0f0c1d] border-indigo-500/30',
@@ -578,7 +578,7 @@ const TEMPLATES = [
       {
         slideNum: 1,
         type: 'cover',
-        badge: 'TECHNICAL WHITEPAPER â€¢ PEER BENCHMARK SUITE',
+        badge: 'TECHNICAL WHITEPAPER • PEER BENCHMARK SUITE',
         title: 'Evaluation of Multi-Agent Systems in Production',
         subtitle: 'Empirical Accuracy, Hallucination Mitigations, and Cost Profiles Across 450+ Foundation Models',
         meta: [
@@ -718,7 +718,7 @@ export default function PptStudioPage() {
       {/* Background Aurora */}
       <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-blue-600/5 rounded-full blur-[120px] pointer-events-none -z-10" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+      <div className="w-full px-4 sm:px-8 lg:px-12 space-y-16">
         {/* Page Hero */}
         <div className="text-center max-w-4xl mx-auto space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-blue-500/30 text-xs font-semibold text-blue-300">
@@ -748,12 +748,12 @@ export default function PptStudioPage() {
 
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
               <CheckCircle2 className="w-4 h-4 text-blue-400" />
-              <span>Full PowerPoint Compatibility â€¢ Unlimited Edits</span>
+              <span>Full PowerPoint Compatibility • Unlimited Edits</span>
             </div>
           </div>
         </div>
 
-        {/* â”€â”€ INTERACTIVE SLIDE DECK SHOWCASE (Gamma.app Style Live Player) â”€â”€ */}
+        {/* -- INTERACTIVE SLIDE DECK SHOWCASE (Gamma.app Style Live Player) -- */}
         <div className="space-y-6">
           {/* Section Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -791,14 +791,14 @@ export default function PptStudioPage() {
                       isActive ? tmpl.themeStyle.tabBadge : 'bg-white/10 text-slate-400 border-transparent'
                     }`}
                   >
-                    {tmpl.badge.split(' â€¢ ')[0]}
+                    {tmpl.badge.split(' • ')[0]}
                   </span>
                 </button>
               );
             })}
           </div>
 
-          {/* â”€â”€ 16:9 Interactive Presentation Canvas (The Dynamic Stage) â”€â”€ */}
+          {/* -- 16:9 Interactive Presentation Canvas (The Dynamic Stage) -- */}
           <div className={`rounded-3xl border shadow-2xl overflow-hidden relative transition-colors duration-300 ${st.stageBg}`}>
             {/* Top Presentation Bar */}
             <div className="px-6 py-3.5 border-b border-white/10 flex items-center justify-between bg-black/30 backdrop-blur-sm">
@@ -836,10 +836,10 @@ export default function PptStudioPage() {
                   <span className={`w-1.5 h-1.5 rounded-full ${st.pillColor}`} />
                   {currentSlide.badge || activeTemplate.badge}
                 </span>
-                <span className="text-slate-400">NetRoot AI Autonomous Studio â€¢ 16:9 Widescreen</span>
+                <span className="text-slate-400">NetRoot AI Autonomous Studio • 16:9 Widescreen</span>
               </div>
 
-              {/* â”€â”€ DYNAMIC SLIDE CONTENT RENDERER â”€â”€ */}
+              {/* -- DYNAMIC SLIDE CONTENT RENDERER -- */}
               <div className="my-auto py-6">
                 {/* 1. Cover Slide */}
                 {currentSlide.type === 'cover' && (
@@ -1150,7 +1150,7 @@ export default function PptStudioPage() {
           </div>
         </div>
 
-        {/* â”€â”€ 3 INFINITE ADAPTIVE AI ENGINE HIGHLIGHTS â”€â”€ */}
+        {/* -- 3 INFINITE ADAPTIVE AI ENGINE HIGHLIGHTS -- */}
         <div className="space-y-6 pt-4">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
@@ -1218,7 +1218,7 @@ export default function PptStudioPage() {
         onClose={() => setShowAuthModal(false)}
         title="NetRoot Autonomous Presentation Studio"
         subtitle="Create an account or sign in to generate complete boardroom-ready PowerPoint (.pptx) decks in 30 seconds."
-        badge="Presentation Studio â€¢ Sign In Required"
+        badge="Presentation Studio • Sign In Required"
         feature="ppt"
         redirectUrl={`${APP_URL}/login?redirect=/ppt-studio`}
       />

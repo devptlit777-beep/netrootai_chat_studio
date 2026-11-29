@@ -443,7 +443,7 @@ function SecurityTab({ userId, onSignOut, darkMode }) {
       )}
 
       <div className={`border rounded-xl overflow-hidden divide-y ${darkMode ? 'bg-[#141414] border-[#222] divide-[#1f1f1f]' : 'bg-white border-gray-200 divide-gray-200'}`}>
-        <div className="flex items-center justify-between px-5 py-4">
+        {/* <div className="flex items-center justify-between px-5 py-4">
           <div className="flex items-center gap-3">
             <Key className={`w-4 h-4 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`} />
             <div>
@@ -530,7 +530,7 @@ function SecurityTab({ userId, onSignOut, darkMode }) {
               </div>
             )}
           </div>
-        )}
+        )} */}
 
         {/* <div className="flex items-center justify-between px-5 py-4">
           <div className="flex items-center gap-3">

@@ -1,9 +1,9 @@
-﻿import React from 'react';
+import React from 'react';
 import { Sparkles, Layers, Cpu, ArrowUpRight } from 'lucide-react';
 
 const APP_URL = '';
 
-// ── High-Fidelity Official Vector SVGs for AI Providers ──
+// -- High-Fidelity Official Vector SVGs for AI Providers --
 const PROVIDER_SVGS = {
   openai: (
     <svg viewBox="0 0 24 24" fill="#10a37f" className="w-5 h-5">
@@ -112,9 +112,9 @@ const PROVIDER_SVGS = {
   ),
 };
 
-// ── 16 Frontier Providers Metadata ──
+// -- 16 Frontier Providers Metadata --
 const TRACK_ONE_PROVIDERS = [
-  { id: 'openai', name: 'OpenAI', badge: 'o1 • GPT-4o', color: '#10a37f', glow: 'rgba(16,163,127,0.3)' },
+  { id: 'openai', name: 'OpenAI', badge: 'o1 � GPT-4o', color: '#10a37f', glow: 'rgba(16,163,127,0.3)' },
   { id: 'anthropic', name: 'Anthropic', badge: 'Claude 3.5 Sonnet', color: '#d97706', glow: 'rgba(217,119,6,0.3)' },
   { id: 'google', name: 'Google DeepMind', badge: 'Gemini 2.0 Flash', color: '#4285f4', glow: 'rgba(66,133,244,0.3)' },
   { id: 'groq', name: 'NetRoot Neural Core', badge: 'Ultra-Throughput', color: '#06b6d4', glow: 'rgba(6,182,212,0.35)' },
@@ -141,16 +141,16 @@ const TRACK_TWO_DOUBLED = [...TRACK_TWO_PROVIDERS, ...TRACK_TWO_PROVIDERS];
 export default function LandingProvidersMarquee() {
   return (
     <section className="relative py-12 md:py-16 overflow-hidden border-y border-white/[0.06] bg-[#06070a]/60 backdrop-blur-sm isolate">
-      {/* ── Ambient Radial Atmosphere ── */}
+      {/* -- Ambient Radial Atmosphere -- */}
       <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-[500px] h-[300px] bg-blue-600/5 rounded-full blur-[100px] pointer-events-none -z-10" />
       <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[500px] h-[300px] bg-blue-600/5 rounded-full blur-[100px] pointer-events-none -z-10" />
 
-      {/* ── Section Micro Header (Bridge from Hero to Models) ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-8">
+      {/* -- Section Micro Header (Bridge from Hero to Models) -- */}
+      <div className="w-full px-4 sm:px-8 lg:px-12 text-center mb-8">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-panel border border-blue-500/20 text-[11px] font-semibold text-slate-300 mb-2.5 shadow-sm">
           <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
           <span className="tracking-wider uppercase text-blue-300">Unified Model Ecosystem</span>
-          <span className="text-slate-500">•</span>
+          <span className="text-slate-500">�</span>
           <span className="text-slate-400">500+ Models Across 15+ Frontier Labs</span>
         </div>
         <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto font-normal">
@@ -158,7 +158,7 @@ export default function LandingProvidersMarquee() {
         </p>
       </div>
 
-      {/* ── Dual-Track Infinite Floating Marquee Container ── */}
+      {/* -- Dual-Track Infinite Floating Marquee Container -- */}
       <div 
         className="relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)]"
         style={{ transform: 'translateZ(0)', contain: 'paint layout' }}

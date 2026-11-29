@@ -24,6 +24,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import API_BASE from '../../lib/api';
+import { getModelPricingDisplay, getPerMillionRates } from '../../lib/modelPricing';
 import { usePlan } from '../../contexts/PlanContext';
 import ModelDetailModal from './ModelDetailModal';
 import ProUpgradeModal from './ProUpgradeModal';
@@ -518,12 +519,9 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {sorted.slice(0, visibleCount).map(m => {
-              const promptRate = m.calculated_pricing?.prompt
-                ? (m.calculated_pricing.prompt * 1000000).toFixed(2)
-                : '0.00';
-              const compRate = m.calculated_pricing?.completion
-                ? (m.calculated_pricing.completion * 1000000).toFixed(2)
-                : '0.00';
+              const { promptPer1M, compPer1M } = getPerMillionRates(m);
+              const promptRate = promptPer1M.toFixed(2);
+              const compRate = compPer1M.toFixed(2);
 
               const ctxLabel = m.context_length
                 ? m.context_length >= 1000000
@@ -531,28 +529,8 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
                   : `${Math.round(m.context_length / 1000)}k`
                 : '—';
 
-              const mediaRateStr = (() => {
-                if (isGenerativeVideo(m)) {
-                  const v = Number(m.calculated_pricing?.video || 0.12);
-                  return `$${v.toFixed(2)} / sec`;
-                }
-                if (isGenerativeAudio(m)) {
-                  if (m.is_free) return 'Free Music';
-                  const a = Number(m.calculated_pricing?.audio || 0);
-                  if (a >= 0.001) return `$${a.toFixed(3)} / req`;
-                  if (m.calculated_pricing?.prompt > 0 || m.calculated_pricing?.completion > 0) {
-                    return `$${promptRate} / 1M tok`;
-                  }
-                  return `$${(a || 0.006).toFixed(3)} / req`;
-                }
-                if (m.is_free) return 'Free Image';
-                const img = Number(m.calculated_pricing?.image || 0);
-                if (img >= 0.001) return `$${img.toFixed(3)} / image`;
-                if (m.calculated_pricing?.prompt > 0 || m.calculated_pricing?.completion > 0) {
-                  return `$${promptRate} / 1M tok`;
-                }
-                return `$${(0.04 * (1 + (m.calculated_pricing?.margin_percentage || 20) / 100)).toFixed(3)} / image`;
-              })();
+              const pricingDisplay = getModelPricingDisplay(m);
+              const mediaRateStr = pricingDisplay.label;
 
               return (
                 <div
@@ -678,6 +656,8 @@ export default function ModelHub({ darkMode, onSelectCompare }) {
                           <span className="font-mono font-bold text-emerald-400">100% Free</span>
                         ) : isGenerativeMedia(m) ? (
                           <span className="font-mono font-semibold text-gray-300">{mediaRateStr}</span>
+                        ) : pricingDisplay.isVariable ? (
+                          <span className="font-mono font-semibold text-gray-300">{pricingDisplay.label}</span>
                         ) : (
                           <span className="font-mono font-semibold text-gray-300">
                             ${promptRate} <span className="text-gray-500 font-normal">/</span> ${compRate}

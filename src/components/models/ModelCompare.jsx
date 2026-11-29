@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getModelPricingDisplay, getPerMillionRates } from '../../lib/modelPricing';
 import {
   Scale,
   Plus,
@@ -287,34 +288,11 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
   const isAudioModel = (m) => Boolean(m?.media_category === 'audio');
   const isImageModel = (m) => Boolean(m?.media_category === 'image');
 
-  const getMediaCostStr = (m) => {
-    if (!m) return '';
-    if (m.is_free) return '100% FREE';
-    if (isVideoModel(m)) {
-      const v = Number(m.calculated_pricing?.video || 0.12);
-      return `$${v.toFixed(2)} / sec`;
-    }
-    if (isAudioModel(m)) {
-      const a = Number(m.calculated_pricing?.audio || 0.006);
-      return `$${a.toFixed(3)} / req`;
-    }
-    const img = Number(m.calculated_pricing?.image || 0.04);
-    return `$${img.toFixed(3)} / image`;
-  };
+  const getMediaCostStr = (m) => (m ? (m.is_free ? '100% FREE' : getModelPricingDisplay(m).label) : '');
 
   // Calculate comparative rates and metrics
-  const promptRateA = modelA?.calculated_pricing?.prompt
-    ? modelA.calculated_pricing.prompt * 1000000
-    : 0;
-  const compRateA = modelA?.calculated_pricing?.completion
-    ? modelA.calculated_pricing.completion * 1000000
-    : 0;
-  const promptRateB = modelB?.calculated_pricing?.prompt
-    ? modelB.calculated_pricing.prompt * 1000000
-    : 0;
-  const compRateB = modelB?.calculated_pricing?.completion
-    ? modelB.calculated_pricing.completion * 1000000
-    : 0;
+  const { promptPer1M: promptRateA, compPer1M: compRateA } = getPerMillionRates(modelA);
+  const { promptPer1M: promptRateB, compPer1M: compRateB } = getPerMillionRates(modelB);
 
   // Blended effective rate (standard industry 75% prompt + 25% completion benchmark)
   const blendedRateA = modelA?.is_free ? 0 : (promptRateA * 0.75 + compRateA * 0.25);
@@ -338,14 +316,16 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
   let priceVerdict = '';
   if (modelA && modelB) {
     if (isMediaModel(modelA) && isMediaModel(modelB)) {
-      const costA = modelA.calculated_pricing?.image || (isVideoModel(modelA) ? 0.25 : isAudioModel(modelA) ? 0.05 : 0.04);
-      const costB = modelB.calculated_pricing?.image || (isVideoModel(modelB) ? 0.25 : isAudioModel(modelB) ? 0.05 : 0.04);
-      if (costA < costB) {
-        priceVerdict = `${modelA.display_name || modelA.name} is cheaper ($${Number(costA).toFixed(3)} vs $${Number(costB).toFixed(3)}/render)`;
+      const costA = Number(modelA.calculated_pricing?.video || modelA.calculated_pricing?.audio || modelA.calculated_pricing?.image || 0);
+      const costB = Number(modelB.calculated_pricing?.video || modelB.calculated_pricing?.audio || modelB.calculated_pricing?.image || 0);
+      if (costA === 0 || costB === 0) {
+        priceVerdict = 'Pricing depends on dynamic usage / duration';
+      } else if (costA < costB) {
+        priceVerdict = `${modelA.display_name || modelA.name} is cheaper ($${costA.toFixed(3)} vs $${costB.toFixed(3)})`;
       } else if (costB < costA) {
-        priceVerdict = `${modelB.display_name || modelB.name} is cheaper ($${Number(costB).toFixed(3)} vs $${Number(costA).toFixed(3)}/render)`;
+        priceVerdict = `${modelB.display_name || modelB.name} is cheaper ($${costB.toFixed(3)} vs $${costA.toFixed(3)})`;
       } else {
-        priceVerdict = `Equivalent generation cost ($${Number(costA).toFixed(3)}/render)`;
+        priceVerdict = `Equivalent generation cost ($${costA.toFixed(3)})`;
       }
     } else if (modelA.is_free && !modelB.is_free) {
       priceVerdict = `${modelA.display_name || modelA.name} is 100% Free on Netroot AI`;
@@ -984,7 +964,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                   </div>
                   <span className="font-mono font-bold text-blue-400 shrink-0">
                     {isMediaModel(modelA)
-                      ? `$${Number(modelA.calculated_pricing?.image || (isVideoModel(modelA) ? 0.25 : 0.05)).toFixed(3)}`
+                      ? getMediaCostStr(modelA)
                       : (modelA.is_free ? 'FREE' : `$${promptRateA.toFixed(2)}`)}
                   </span>
                 </div>
@@ -1013,7 +993,7 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                   </div>
                   <span className="font-mono font-bold text-purple-400 shrink-0">
                     {isMediaModel(modelB)
-                      ? `$${Number(modelB.calculated_pricing?.image || (isVideoModel(modelB) ? 0.25 : 0.05)).toFixed(3)}`
+                      ? getMediaCostStr(modelB)
                       : (modelB.is_free ? 'FREE' : `$${promptRateB.toFixed(2)}`)}
                   </span>
                 </div>
@@ -1686,21 +1666,9 @@ export default function ModelCompare({ darkMode, initialModelA, onSwitchToCatalo
                           <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-emerald-500/10 text-emerald-400">
                             FREE
                           </span>
-                        ) : isVideoModel(m) ? (
-                          <span className="text-[10px] text-purple-400 font-mono font-semibold">
-                            ${(Number(m.calculated_pricing?.video) || 0.12).toFixed(2)}/s
-                          </span>
-                        ) : isAudioModel(m) ? (
-                          <span className="text-[10px] text-amber-400 font-mono font-semibold">
-                            ${(Number(m.calculated_pricing?.audio) || 0.006).toFixed(3)}/req
-                          </span>
-                        ) : isImageModel(m) ? (
-                          <span className="text-[10px] text-pink-400 font-mono font-semibold">
-                            ${(Number(m.calculated_pricing?.image) || 0.04).toFixed(3)}/img
-                          </span>
                         ) : (
-                          <span className="text-[10px] text-gray-400 font-mono">
-                            ${(m.calculated_pricing?.prompt * 1000000 || 0).toFixed(2)}/M
+                          <span className={`text-[10px] font-mono ${isVideoModel(m) ? 'text-purple-400 font-semibold' : isAudioModel(m) ? 'text-amber-400 font-semibold' : isImageModel(m) ? 'text-pink-400 font-semibold' : 'text-gray-400'}`}>
+                            {getModelPricingDisplay(m).label}
                           </span>
                         )}
                         {isSelected && <Check className="w-4 h-4 text-blue-500" />}
