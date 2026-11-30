@@ -2,351 +2,351 @@
   {
     "rank": 1,
     "model_permaslug": "deepseek/deepseek-v4.1-flash-20261017",
-    "tokens": 16598557310649,
-    "volume_formatted": "16.60T",
-    "date": "2026-11-28"
+    "tokens": 18290196235878,
+    "volume_formatted": "18.29T",
+    "date": "2026-11-29"
   },
   {
     "rank": 2,
     "model_permaslug": "tencent/hy4-flash-20261116",
-    "tokens": 4027300085112,
-    "volume_formatted": "4.03T",
-    "date": "2026-11-28"
+    "tokens": 3854955369431,
+    "volume_formatted": "3.85T",
+    "date": "2026-11-29"
   },
   {
     "rank": 3,
     "model_permaslug": "deepseek/deepseek-v4.1-flash-20260910",
-    "tokens": 1539541151967,
-    "volume_formatted": "1.54T",
-    "date": "2026-11-28"
+    "tokens": 1640929305071,
+    "volume_formatted": "1.64T",
+    "date": "2026-11-29"
   },
   {
     "rank": 4,
     "model_permaslug": "z-ai/glm-5.3-flash-20260826",
-    "tokens": 1190308112827,
-    "volume_formatted": "1.19T",
-    "date": "2026-11-28"
+    "tokens": 1551000645928,
+    "volume_formatted": "1.55T",
+    "date": "2026-11-29"
   },
   {
     "rank": 5,
-    "model_permaslug": "google/gemini-4-neon-20261118",
-    "tokens": 910404696705,
-    "volume_formatted": "910.4B",
-    "date": "2026-11-28"
+    "model_permaslug": "openai/gpt-6-luna-20260922",
+    "tokens": 730932208837,
+    "volume_formatted": "730.9B",
+    "date": "2026-11-29"
   },
   {
     "rank": 6,
-    "model_permaslug": "openai/gpt-6-luna-20260922",
-    "tokens": 716786876396,
-    "volume_formatted": "716.8B",
-    "date": "2026-11-28"
+    "model_permaslug": "anthropic/claude-opus-5.5-20260921",
+    "tokens": 706854916224,
+    "volume_formatted": "706.9B",
+    "date": "2026-11-29"
   },
   {
     "rank": 7,
-    "model_permaslug": "minimax/minimax-m3.1-flash-20261019",
-    "tokens": 658652976542,
-    "volume_formatted": "658.7B",
-    "date": "2026-11-28"
+    "model_permaslug": "nvidia/nemotron-3-ultra-550b-a55b-20260604:free",
+    "tokens": 679406140731,
+    "volume_formatted": "679.4B",
+    "date": "2026-11-29"
   },
   {
     "rank": 8,
-    "model_permaslug": "anthropic/claude-opus-5.5-20260921",
-    "tokens": 641385511598,
-    "volume_formatted": "641.4B",
-    "date": "2026-11-28"
+    "model_permaslug": "google/gemini-4-neon-20261118",
+    "tokens": 674471275999,
+    "volume_formatted": "674.5B",
+    "date": "2026-11-29"
   },
   {
     "rank": 9,
-    "model_permaslug": "nvidia/nemotron-3-ultra-550b-a55b-20260604:free",
-    "tokens": 636498897521,
-    "volume_formatted": "636.5B",
-    "date": "2026-11-28"
+    "model_permaslug": "minimax/minimax-m3.1-flash-20261019",
+    "tokens": 626923950194,
+    "volume_formatted": "626.9B",
+    "date": "2026-11-29"
   },
   {
     "rank": 10,
     "model_permaslug": "moonshotai/kimi-k3.1-pro-20261023",
-    "tokens": 615741987525,
-    "volume_formatted": "615.7B",
-    "date": "2026-11-28"
+    "tokens": 569728057922,
+    "volume_formatted": "569.7B",
+    "date": "2026-11-29"
   },
   {
     "rank": 11,
     "model_permaslug": "z-ai/glm-5.3-20260816",
-    "tokens": 523712797137,
-    "volume_formatted": "523.7B",
-    "date": "2026-11-28"
+    "tokens": 525664876139,
+    "volume_formatted": "525.7B",
+    "date": "2026-11-29"
   },
   {
     "rank": 12,
     "model_permaslug": "meta/muse-spark-1.3-contributor-20260902",
-    "tokens": 473960306949,
-    "volume_formatted": "474.0B",
-    "date": "2026-11-28"
+    "tokens": 495205287791,
+    "volume_formatted": "495.2B",
+    "date": "2026-11-29"
   },
   {
     "rank": 13,
     "model_permaslug": "baidu/ernie-5.5-flash-preview-20261110:free",
-    "tokens": 412178619801,
-    "volume_formatted": "412.2B",
-    "date": "2026-11-28"
+    "tokens": 420199541178,
+    "volume_formatted": "420.2B",
+    "date": "2026-11-29"
   },
   {
     "rank": 14,
-    "model_permaslug": "anthropic/claude-haiku-5.5-20261007",
-    "tokens": 394638958629,
-    "volume_formatted": "394.6B",
-    "date": "2026-11-28"
+    "model_permaslug": "nvidia/nemotron-3.5-super-vl-20261015:free",
+    "tokens": 350131332843,
+    "volume_formatted": "350.1B",
+    "date": "2026-11-29"
   },
   {
     "rank": 15,
-    "model_permaslug": "nvidia/nemotron-3.5-super-vl-20261015:free",
-    "tokens": 347866356315,
-    "volume_formatted": "347.9B",
-    "date": "2026-11-28"
+    "model_permaslug": "deepseek/deepseek-v4-flash-20260731",
+    "tokens": 346393466902,
+    "volume_formatted": "346.4B",
+    "date": "2026-11-29"
   },
   {
     "rank": 16,
-    "model_permaslug": "typesafe/jev-1.13-20260917",
-    "tokens": 323369334123,
-    "volume_formatted": "323.4B",
-    "date": "2026-11-28"
+    "model_permaslug": "anthropic/claude-haiku-5.5-20261007",
+    "tokens": 338993766544,
+    "volume_formatted": "339.0B",
+    "date": "2026-11-29"
   },
   {
     "rank": 17,
-    "model_permaslug": "xiaomi/mimo-v2.6-flash-20260921",
-    "tokens": 313947601377,
-    "volume_formatted": "313.9B",
-    "date": "2026-11-28"
+    "model_permaslug": "typesafe/jev-1.13-20260917",
+    "tokens": 338059328406,
+    "volume_formatted": "338.1B",
+    "date": "2026-11-29"
   },
   {
     "rank": 18,
-    "model_permaslug": "deepseek/deepseek-v4-flash-20260731",
-    "tokens": 304931967837,
-    "volume_formatted": "304.9B",
-    "date": "2026-11-28"
+    "model_permaslug": "xiaomi/mimo-v2.6-flash-20260921",
+    "tokens": 316726717115,
+    "volume_formatted": "316.7B",
+    "date": "2026-11-29"
   },
   {
     "rank": 19,
-    "model_permaslug": "typesafe/jev-1.14-20261014",
-    "tokens": 293449808731,
-    "volume_formatted": "293.4B",
-    "date": "2026-11-28"
+    "model_permaslug": "anthropic/claude-sonnet-5.5-20260928",
+    "tokens": 296991279478,
+    "volume_formatted": "297.0B",
+    "date": "2026-11-29"
   },
   {
     "rank": 20,
-    "model_permaslug": "anthropic/claude-sonnet-5.5-20260928",
-    "tokens": 246241917172,
-    "volume_formatted": "246.2B",
-    "date": "2026-11-28"
+    "model_permaslug": "typesafe/jev-1.14-20261014",
+    "tokens": 262107868144,
+    "volume_formatted": "262.1B",
+    "date": "2026-11-29"
   },
   {
     "rank": 21,
-    "model_permaslug": "deepseek/deepseek-v4-flash-20260423",
-    "tokens": 240603688454,
-    "volume_formatted": "240.6B",
-    "date": "2026-11-28"
+    "model_permaslug": "openai/gpt-6.1-sol-20260929",
+    "tokens": 255901516607,
+    "volume_formatted": "255.9B",
+    "date": "2026-11-29"
   },
   {
     "rank": 22,
-    "model_permaslug": "openai/gpt-6.1-sol-20260929",
-    "tokens": 223227083326,
-    "volume_formatted": "223.2B",
-    "date": "2026-11-28"
+    "model_permaslug": "anthropic/claude-fable-5.2-20261109",
+    "tokens": 243348338527,
+    "volume_formatted": "243.3B",
+    "date": "2026-11-29"
   },
   {
     "rank": 23,
-    "model_permaslug": "openai/gpt-6.2-sol-20261117",
-    "tokens": 194903986822,
-    "volume_formatted": "194.9B",
-    "date": "2026-11-28"
+    "model_permaslug": "deepseek/deepseek-v4-flash-20260423",
+    "tokens": 233853213514,
+    "volume_formatted": "233.9B",
+    "date": "2026-11-29"
   },
   {
     "rank": 24,
     "model_permaslug": "google/gemini-3.8-flash-20260902",
-    "tokens": 181379816370,
-    "volume_formatted": "181.4B",
-    "date": "2026-11-28"
+    "tokens": 190068254056,
+    "volume_formatted": "190.1B",
+    "date": "2026-11-29"
   },
   {
     "rank": 25,
-    "model_permaslug": "google/gemini-4-carbon-20261110",
-    "tokens": 146866814518,
-    "volume_formatted": "146.9B",
-    "date": "2026-11-28"
+    "model_permaslug": "openai/gpt-6.2-sol-20261117",
+    "tokens": 188586048244,
+    "volume_formatted": "188.6B",
+    "date": "2026-11-29"
   },
   {
     "rank": 26,
-    "model_permaslug": "thinkingmachines/inkling-2-small-20261107",
-    "tokens": 143652643441,
-    "volume_formatted": "143.7B",
-    "date": "2026-11-28"
+    "model_permaslug": "perplexity/pplx-decider-v1.3-20261112:free",
+    "tokens": 150613347791,
+    "volume_formatted": "150.6B",
+    "date": "2026-11-29"
   },
   {
     "rank": 27,
-    "model_permaslug": "upstage/solar-mini4-20260922",
-    "tokens": 137760229114,
-    "volume_formatted": "137.8B",
-    "date": "2026-11-28"
+    "model_permaslug": "particle-ai/particle-1-20261027:free",
+    "tokens": 144674076256,
+    "volume_formatted": "144.7B",
+    "date": "2026-11-29"
   },
   {
     "rank": 28,
     "model_permaslug": "meta/muse-ember-20261109",
-    "tokens": 136542235034,
-    "volume_formatted": "136.5B",
-    "date": "2026-11-28"
+    "tokens": 142289820032,
+    "volume_formatted": "142.3B",
+    "date": "2026-11-29"
   },
   {
     "rank": 29,
-    "model_permaslug": "anthropic/claude-fable-5.2-20261109",
-    "tokens": 127053592051,
-    "volume_formatted": "127.1B",
-    "date": "2026-11-28"
+    "model_permaslug": "google/gemini-4-carbon-20261110",
+    "tokens": 140793449295,
+    "volume_formatted": "140.8B",
+    "date": "2026-11-29"
   },
   {
     "rank": 30,
-    "model_permaslug": "z-ai/glm-5.2-20260616",
-    "tokens": 125156073117,
-    "volume_formatted": "125.2B",
-    "date": "2026-11-28"
+    "model_permaslug": "upstage/solar-mini4-20260922",
+    "tokens": 138930396476,
+    "volume_formatted": "138.9B",
+    "date": "2026-11-29"
   },
   {
     "rank": 31,
-    "model_permaslug": "openai/gpt-6.1-terra-20261026",
-    "tokens": 122575177519,
-    "volume_formatted": "122.6B",
-    "date": "2026-11-28"
+    "model_permaslug": "openai/gpt-6.2-astra-20261117",
+    "tokens": 127130593287,
+    "volume_formatted": "127.1B",
+    "date": "2026-11-29"
   },
   {
     "rank": 32,
-    "model_permaslug": "particle-ai/particle-1-20261027:free",
-    "tokens": 116606528326,
-    "volume_formatted": "116.6B",
-    "date": "2026-11-28"
+    "model_permaslug": "openai/gpt-5.6-luna-20260709",
+    "tokens": 125411252764,
+    "volume_formatted": "125.4B",
+    "date": "2026-11-29"
   },
   {
     "rank": 33,
-    "model_permaslug": "openai/gpt-6.2-astra-20261117",
-    "tokens": 111425081602,
-    "volume_formatted": "111.4B",
-    "date": "2026-11-28"
+    "model_permaslug": "z-ai/glm-5.2-20260616",
+    "tokens": 120881786355,
+    "volume_formatted": "120.9B",
+    "date": "2026-11-29"
   },
   {
     "rank": 34,
     "model_permaslug": "liquid/d1-ultra-20261015",
-    "tokens": 110959116658,
-    "volume_formatted": "111.0B",
-    "date": "2026-11-28"
+    "tokens": 118171746603,
+    "volume_formatted": "118.2B",
+    "date": "2026-11-29"
   },
   {
     "rank": 35,
-    "model_permaslug": "moonshotai/kimi-k3-20260715",
-    "tokens": 102199760511,
-    "volume_formatted": "102.2B",
-    "date": "2026-11-28"
+    "model_permaslug": "xiaomi/mimo-v2.6-pro-20260921",
+    "tokens": 109968483941,
+    "volume_formatted": "110.0B",
+    "date": "2026-11-29"
   },
   {
     "rank": 36,
-    "model_permaslug": "xiaomi/mimo-v2.6-pro-20260921",
-    "tokens": 100921997708,
-    "volume_formatted": "100.9B",
-    "date": "2026-11-28"
+    "model_permaslug": "google/gemma-4-26b-a4b-it-20260403",
+    "tokens": 104192044426,
+    "volume_formatted": "104.2B",
+    "date": "2026-11-29"
   },
   {
     "rank": 37,
-    "model_permaslug": "google/gemma-4-26b-a4b-it-20260403",
-    "tokens": 93547924713,
-    "volume_formatted": "93.5B",
-    "date": "2026-11-28"
+    "model_permaslug": "openai/gpt-6.1-terra-20261026",
+    "tokens": 96257701682,
+    "volume_formatted": "96.3B",
+    "date": "2026-11-29"
   },
   {
     "rank": 38,
-    "model_permaslug": "deepseek/deepseek-v4-pro-20260813",
-    "tokens": 89526837947,
-    "volume_formatted": "89.5B",
-    "date": "2026-11-28"
+    "model_permaslug": "moonshotai/kimi-k3-20260715",
+    "tokens": 95901928173,
+    "volume_formatted": "95.9B",
+    "date": "2026-11-29"
   },
   {
     "rank": 39,
-    "model_permaslug": "openai/gpt-5.6-luna-20260709",
-    "tokens": 88866985853,
-    "volume_formatted": "88.9B",
-    "date": "2026-11-28"
+    "model_permaslug": "google/gemini-3-flash-preview-20251217",
+    "tokens": 90048450125,
+    "volume_formatted": "90.0B",
+    "date": "2026-11-29"
   },
   {
     "rank": 40,
-    "model_permaslug": "google/gemini-3-flash-preview-20251217",
-    "tokens": 87822048335,
-    "volume_formatted": "87.8B",
-    "date": "2026-11-28"
+    "model_permaslug": "google/gemini-4-argon-20261013",
+    "tokens": 89240406433,
+    "volume_formatted": "89.2B",
+    "date": "2026-11-29"
   },
   {
     "rank": 41,
-    "model_permaslug": "google/gemini-4-argon-20261013",
-    "tokens": 85605073952,
-    "volume_formatted": "85.6B",
-    "date": "2026-11-28"
+    "model_permaslug": "deepseek/deepseek-v4-pro-20260813",
+    "tokens": 86370256684,
+    "volume_formatted": "86.4B",
+    "date": "2026-11-29"
   },
   {
     "rank": 42,
     "model_permaslug": "google/gemma-4-31b-it-20260402",
-    "tokens": 84346154104,
-    "volume_formatted": "84.3B",
-    "date": "2026-11-28"
+    "tokens": 80042458678,
+    "volume_formatted": "80.0B",
+    "date": "2026-11-29"
   },
   {
     "rank": 43,
-    "model_permaslug": "perplexity/pplx-decider-v1.3-20261112:free",
-    "tokens": 78778657336,
-    "volume_formatted": "78.8B",
-    "date": "2026-11-28"
+    "model_permaslug": "thinkingmachines/inkling-2-small-20261107",
+    "tokens": 75325942571,
+    "volume_formatted": "75.3B",
+    "date": "2026-11-29"
   },
   {
     "rank": 44,
-    "model_permaslug": "qwen/qwen3.8-flash-20260826",
-    "tokens": 77132990813,
-    "volume_formatted": "77.1B",
-    "date": "2026-11-28"
+    "model_permaslug": "mistralai/mistral-nemo",
+    "tokens": 73945496704,
+    "volume_formatted": "73.9B",
+    "date": "2026-11-29"
   },
   {
     "rank": 45,
-    "model_permaslug": "tencent/hy4-20261104",
-    "tokens": 76602825031,
-    "volume_formatted": "76.6B",
-    "date": "2026-11-28"
+    "model_permaslug": "qwen/qwen3.8-flash-20260826",
+    "tokens": 73129025571,
+    "volume_formatted": "73.1B",
+    "date": "2026-11-29"
   },
   {
     "rank": 46,
-    "model_permaslug": "minimax/minimax-m3-20260531",
-    "tokens": 72628751238,
-    "volume_formatted": "72.6B",
-    "date": "2026-11-28"
+    "model_permaslug": "tencent/hy4-20261104",
+    "tokens": 64168316888,
+    "volume_formatted": "64.2B",
+    "date": "2026-11-29"
   },
   {
     "rank": 47,
-    "model_permaslug": "mistralai/mistral-nemo",
-    "tokens": 68645419821,
-    "volume_formatted": "68.6B",
-    "date": "2026-11-28"
+    "model_permaslug": "deepseek/deepseek-v4-pro-20260423",
+    "tokens": 62458297798,
+    "volume_formatted": "62.5B",
+    "date": "2026-11-29"
   },
   {
     "rank": 48,
-    "model_permaslug": "deepseek/deepseek-v4-pro-20260423",
-    "tokens": 63994630472,
-    "volume_formatted": "64.0B",
-    "date": "2026-11-28"
+    "model_permaslug": "openai/gpt-6-luna-pro-20260922",
+    "tokens": 60557507210,
+    "volume_formatted": "60.6B",
+    "date": "2026-11-29"
   },
   {
     "rank": 49,
-    "model_permaslug": "openai/gpt-6-luna-pro-20260922",
-    "tokens": 63991265875,
-    "volume_formatted": "64.0B",
-    "date": "2026-11-28"
+    "model_permaslug": "google/gemini-3.1-flash-lite-20260507",
+    "tokens": 60237132942,
+    "volume_formatted": "60.2B",
+    "date": "2026-11-29"
   },
   {
     "rank": 50,
     "model_permaslug": "google/gemini-4-hydrogen-20261112",
-    "tokens": 58344696860,
-    "volume_formatted": "58.3B",
-    "date": "2026-11-28"
+    "tokens": 59545182962,
+    "volume_formatted": "59.5B",
+    "date": "2026-11-29"
   }
 ]

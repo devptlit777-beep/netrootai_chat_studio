@@ -1801,6 +1801,7 @@ export default function DashboardPage({ darkMode, onToggleDark, onNavigate }) {
 
   useEffect(() => {
     if (!threadId) {
+      if (creatingThreadRef.current || sendingRef.current) return;
       setActiveThread(null);
       setMessages([]);
       return;

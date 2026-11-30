@@ -1,5 +1,75 @@
 [
   {
+    "id": "price-tencent_hy4_preview-1796009993110",
+    "timestamp": "2026-11-30T03:39:53.110Z",
+    "date": "2026-11-30",
+    "type": "price_adjustment",
+    "model_id": "tencent/hy4-preview",
+    "name": "Hy4 preview",
+    "provider": "Tencent",
+    "context_length": 1048576,
+    "old_price": "$0.75/1M",
+    "new_price": "$0.83/1M",
+    "title": "Price Adjustment: Hy4 preview",
+    "summary": "Base prompt token pricing updated from $0.75 to $0.83 per million tokens."
+  },
+  {
+    "id": "price-z_ai_glm_5_3_flash-1796009993111",
+    "timestamp": "2026-11-30T03:39:53.111Z",
+    "date": "2026-11-30",
+    "type": "price_drop",
+    "model_id": "z-ai/glm-5.3-flash",
+    "name": "GLM 5.3 Flash",
+    "provider": "Zhipu AI (GLM)",
+    "context_length": 1048576,
+    "old_price": "$0.15/1M",
+    "new_price": "$0.10/1M",
+    "title": "Price Drop: GLM 5.3 Flash",
+    "summary": "Base prompt token pricing updated from $0.15 to $0.10 per million tokens."
+  },
+  {
+    "id": "price-nvidia_nemotron_3_5_lightning-1796009993111",
+    "timestamp": "2026-11-30T03:39:53.111Z",
+    "date": "2026-11-30",
+    "type": "price_adjustment",
+    "model_id": "nvidia/nemotron-3.5-lightning",
+    "name": "Nemotron 3.5 Lightning",
+    "provider": "Nvidia",
+    "context_length": 1048576,
+    "old_price": "$0.05/1M",
+    "new_price": "$0.07/1M",
+    "title": "Price Adjustment: Nemotron 3.5 Lightning",
+    "summary": "Base prompt token pricing updated from $0.05 to $0.07 per million tokens."
+  },
+  {
+    "id": "price-tencent_hy3-1796009993111",
+    "timestamp": "2026-11-30T03:39:53.111Z",
+    "date": "2026-11-30",
+    "type": "price_adjustment",
+    "model_id": "tencent/hy3",
+    "name": "Hy3",
+    "provider": "Tencent",
+    "context_length": 262144,
+    "old_price": "$0.08/1M",
+    "new_price": "$0.13/1M",
+    "title": "Price Adjustment: Hy3",
+    "summary": "Base prompt token pricing updated from $0.08 to $0.13 per million tokens."
+  },
+  {
+    "id": "price-z_ai_glm_4_7-1796009993112",
+    "timestamp": "2026-11-30T03:39:53.112Z",
+    "date": "2026-11-30",
+    "type": "price_drop",
+    "model_id": "z-ai/glm-4.7",
+    "name": "GLM 4.7",
+    "provider": "Zhipu AI (GLM)",
+    "context_length": 204800,
+    "old_price": "$0.60/1M",
+    "new_price": "$0.40/1M",
+    "title": "Price Drop: GLM 4.7",
+    "summary": "Base prompt token pricing updated from $0.60 to $0.40 per million tokens."
+  },
+  {
     "id": "price-tencent_hy4_preview-1795969599205",
     "timestamp": "2026-11-29T16:26:39.205Z",
     "date": "2026-11-29",
@@ -1565,90 +1635,5 @@
     },
     "title": "New Model Launch: Motif 3",
     "summary": "New model from Motif-technologies with 262k context added to Netroot AI fleet."
-  },
-  {
-    "id": "launch-z_ai_glm_5_3_flashx_legal-1795779301196",
-    "timestamp": "2026-11-27T11:35:01.196Z",
-    "date": "2026-11-27",
-    "type": "new_model",
-    "model_id": "z-ai/glm-5.3-flashx-legal",
-    "name": "GLM 5.3 FlashX Legal",
-    "provider": "Zhipu AI (GLM)",
-    "context_length": 1048576,
-    "is_free": false,
-    "pricing": {
-      "prompt": 0.55,
-      "completion": 1.88
-    },
-    "title": "New Model Launch: GLM 5.3 FlashX Legal",
-    "summary": "New model from Zhipu AI (GLM) with 1049k context added to Netroot AI fleet."
-  },
-  {
-    "id": "launch-particle_ai_particle_1-1795779301196",
-    "timestamp": "2026-11-27T11:35:01.196Z",
-    "date": "2026-11-27",
-    "type": "new_model",
-    "model_id": "particle-ai/particle-1",
-    "name": "Particle-1",
-    "provider": "Particle-ai",
-    "context_length": 1048576,
-    "is_free": false,
-    "pricing": {
-      "prompt": 0.1,
-      "completion": 0.75
-    },
-    "title": "New Model Launch: Particle-1",
-    "summary": "New model from Particle-ai with 1049k context added to Netroot AI fleet."
-  },
-  {
-    "id": "launch-particle_ai_particle_1_free-1795779301196",
-    "timestamp": "2026-11-27T11:35:01.196Z",
-    "date": "2026-11-27",
-    "type": "free_tier",
-    "model_id": "particle-ai/particle-1:free",
-    "name": "Particle-1 (free)",
-    "provider": "Particle-ai",
-    "context_length": 1048576,
-    "is_free": true,
-    "pricing": {
-      "prompt": 0,
-      "completion": 0
-    },
-    "title": "New Free Model: Particle-1 (free)",
-    "summary": "New model from Particle-ai with 1049k context added to Netroot AI fleet."
-  },
-  {
-    "id": "launch-openai_gpt_6_1_terra_pro-1795779301196",
-    "timestamp": "2026-11-27T11:35:01.196Z",
-    "date": "2026-11-27",
-    "type": "new_model",
-    "model_id": "openai/gpt-6.1-terra-pro",
-    "name": "GPT-6.1 Terra Pro",
-    "provider": "OpenAI",
-    "context_length": 1050000,
-    "is_free": false,
-    "pricing": {
-      "prompt": 1.5,
-      "completion": 7.5
-    },
-    "title": "New Model Launch: GPT-6.1 Terra Pro",
-    "summary": "New model from OpenAI with 1050k context added to Netroot AI fleet."
-  },
-  {
-    "id": "launch-openai_gpt_6_1_terra_pro_batch-1795779301196",
-    "timestamp": "2026-11-27T11:35:01.196Z",
-    "date": "2026-11-27",
-    "type": "new_model",
-    "model_id": "openai/gpt-6.1-terra-pro:batch",
-    "name": "GPT-6.1 Terra Pro (batch)",
-    "provider": "OpenAI",
-    "context_length": 1050000,
-    "is_free": false,
-    "pricing": {
-      "prompt": 0.75,
-      "completion": 3.75
-    },
-    "title": "New Model Launch: GPT-6.1 Terra Pro (batch)",
-    "summary": "New model from OpenAI with 1050k context added to Netroot AI fleet."
   }
 ]

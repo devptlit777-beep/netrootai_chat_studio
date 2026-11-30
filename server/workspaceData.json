@@ -218,9 +218,9 @@
   ],
   "thisWeekUsage": {
     "spend_usd": 0.00234,
-    "requests_count": 19,
-    "tokens_count": 13633,
-    "last_updated": "2026-11-29T16:17:51.147Z"
+    "requests_count": 21,
+    "tokens_count": 14500,
+    "last_updated": "2026-11-30T11:28:41.708Z"
   },
   "activityTimeseries": [
     {
@@ -257,9 +257,52 @@
       "tokens": 13633,
       "spend_usd": 0.0023,
       "spend": 0.0023
+    },
+    {
+      "date": "2026-11-30",
+      "requests": 2,
+      "tokens": 867,
+      "spend_usd": 0,
+      "spend": 0
     }
   ],
   "logs": [
+    {
+      "id": "log_6e5c90c4",
+      "workspace_id": "ws_default",
+      "timestamp": "2026-11-30T11:28:41.708Z",
+      "key_name": "Chat Studio (test)",
+      "key_id": "chat_session",
+      "model": "openai/gpt-oss-20b",
+      "provider": "openai",
+      "status": 200,
+      "cached_status": false,
+      "latency_ms": 786,
+      "prompt_tokens": 300,
+      "completion_tokens": 259,
+      "total_tokens": 559,
+      "cost_usd": 0,
+      "profit_usd": 0,
+      "client_ip": "127.0.0.1"
+    },
+    {
+      "id": "log_4a425c99",
+      "workspace_id": "ws_default",
+      "timestamp": "2026-11-30T11:28:12.643Z",
+      "key_name": "Chat Studio (test)",
+      "key_id": "chat_session",
+      "model": "openai/gpt-oss-20b",
+      "provider": "openai",
+      "status": 200,
+      "cached_status": false,
+      "latency_ms": 741,
+      "prompt_tokens": 300,
+      "completion_tokens": 8,
+      "total_tokens": 308,
+      "cost_usd": 0,
+      "profit_usd": 0,
+      "client_ip": "127.0.0.1"
+    },
     {
       "id": "log_ea830a41",
       "workspace_id": "ws_default",
