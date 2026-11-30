@@ -101,6 +101,28 @@ export default function AdminUserPage() {
         }
     }
 
+    async function setUserPlan(targetPlan, months = 1) {
+        const label = targetPlan === 'pro' ? `Pro (${months} Month${months > 1 ? 's' : ''})` : 'Free';
+        if (!window.confirm(`Switch ${email} to ${label} plan in Supabase?`)) return;
+        setReactivating(true);
+        setReactivateMessage('');
+        try {
+            const response = await fetch(`${API_BASE}/api/admin/set-user-plan`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, plan: targetPlan, interval_months: months }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Failed to update plan');
+            setDetail(previous => ({ ...previous, subscription: { ...previous.subscription, ...data } }));
+            setReactivateMessage(`Plan updated to ${label} until ${fmtPlanDate(data.current_period_end, targetPlan === 'pro', t)}`);
+        } catch (error) {
+            setReactivateMessage(error.message);
+        } finally {
+            setReactivating(false);
+        }
+    }
+
     const cleanPromptDisplay = text => {
         if (!text || typeof text !== 'string') return null;
         if (text.includes('[USER QUESTION]:')) {
@@ -172,15 +194,38 @@ export default function AdminUserPage() {
                                 <div><p className="text-xs text-gray-500">{t('admin.planEndDate')}</p><p className="font-semibold mt-1">{fmtPlanDate(detail.subscription?.current_period_end, detail.subscription?.plan === 'pro', t)}</p></div>
                                 <div><p className="text-xs text-gray-500">{t('admin.renewal')}</p><p className={`font-semibold mt-1 ${detail.subscription?.auto_renew ? 'text-emerald-400' : 'text-gray-500'}`}>{detail.subscription?.plan === 'free' ? t('admin.notApplicable') : detail.subscription?.auto_renew ? (detail.subscription?.interval_months === 3 ? 'Every 3 Months ($60)' : 'Every Month ($20)') : t('admin.off')}</p></div>
                             </div>
-                            {(detail.subscription?.plan_status === 'expired' || reactivateMessage) && (
-                                <div className="mt-4 flex items-center gap-3">
-                                    {detail.subscription?.plan_status === 'expired' && <button onClick={reactivateUser} disabled={reactivating} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60">
-                                        <RotateCw className="h-4 w-4" />
+                            <div className="mt-4 pt-4 border-t border-inherit flex flex-wrap items-center gap-2.5">
+                                <button
+                                    onClick={() => setUserPlan('free', 1)}
+                                    disabled={reactivating || (detail.subscription?.plan === 'free' && detail.subscription?.plan_status !== 'expired')}
+                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${dark ? 'border-[#333] bg-[#1a1a1a] hover:bg-[#222] text-gray-200' : 'border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-800'}`}
+                                >
+                                    Set Free
+                                </button>
+                                <button
+                                    onClick={() => setUserPlan('pro', 1)}
+                                    disabled={reactivating || (detail.subscription?.plan === 'pro' && detail.subscription?.interval_months === 1 && detail.subscription?.plan_status === 'active')}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors disabled:opacity-50"
+                                >
+                                    <Zap className="h-3.5 w-3.5" />
+                                    Upgrade to Pro (1M)
+                                </button>
+                                <button
+                                    onClick={() => setUserPlan('pro', 3)}
+                                    disabled={reactivating || (detail.subscription?.plan === 'pro' && detail.subscription?.interval_months === 3 && detail.subscription?.plan_status === 'active')}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors disabled:opacity-50"
+                                >
+                                    <Zap className="h-3.5 w-3.5" />
+                                    Upgrade to Pro (3M)
+                                </button>
+                                {detail.subscription?.plan_status === 'expired' && (
+                                    <button onClick={reactivateUser} disabled={reactivating} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60">
+                                        <RotateCw className="h-3.5 w-3.5" />
                                         {reactivating ? t('admin.activating') : t('common.activateFreeForMonth')}
-                                    </button>}
-                                    {reactivateMessage && <span className="text-xs text-emerald-400">{reactivateMessage}</span>}
-                                </div>
-                            )}
+                                    </button>
+                                )}
+                                {reactivateMessage && <span className="text-xs text-emerald-400">{reactivateMessage}</span>}
+                            </div>
                         </section>
                         <section className={`rounded-2xl border p-5 ${dark ? 'bg-[#111] border-[#222]' : 'bg-white border-gray-200'}`}>
                             <div className="flex items-center justify-between mb-4">

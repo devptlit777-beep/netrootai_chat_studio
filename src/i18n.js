@@ -811,7 +811,7 @@ const resources = {
         autoRenew: 'Auto-renew this plan when the selected term ends',
         cancelRenewal: 'Cancel renewal at the end of the current billing period',
         cancellationScheduled: 'Your cancellation is scheduled; Pro access continues until the plan end date.',
-        cancelPlan: 'Downgrade to Free',
+        cancelPlan: 'Cancel Plan',
         cancelScheduled: 'Cancellation scheduled',
         cancelPeriodEndMessage: 'Cancellation scheduled. You’ll keep Pro access until {{date}}, then your plan will automatically switch to Free.',
         resumePlan: 'Resume {{plan}}',

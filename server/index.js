@@ -4236,6 +4236,64 @@ async function handleAdminReactivateUser(req, res) {
     });
 }
 
+async function handleAdminSetUserPlan(req, res) {
+    const { email, plan, interval_months } = await readJson(req);
+    const normalizedEmail = email?.trim().toLowerCase();
+    const targetPlan = String(plan || '').trim().toLowerCase();
+    const months = Number(interval_months) === 3 ? 3 : 1;
+
+    if (!normalizedEmail) { sendJson(res, 400, { error: 'email is required.' }); return; }
+    if (!['free', 'pro'].includes(targetPlan)) { sendJson(res, 400, { error: 'plan must be free or pro.' }); return; }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) { sendJson(res, 500, { error: 'Supabase not configured.' }); return; }
+
+    const { data: { users }, error: usersError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (usersError) { sendJson(res, 500, { error: usersError.message }); return; }
+    const user = users?.find(candidate => candidate.email?.toLowerCase() === normalizedEmail);
+    if (!user) { sendJson(res, 404, { error: 'User not found.' }); return; }
+
+    const { data: subscription } = await supabase.from('subscriptions')
+        .select('stripe_customer_id, stripe_subscription_id, stripe_session_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+    const periodEnd = new Date();
+    periodEnd.setMonth(periodEnd.getMonth() + (targetPlan === 'pro' ? months : 1));
+    const periodEndIso = periodEnd.toISOString();
+
+    const { error: subErr } = await supabase.from('subscriptions').upsert({
+        user_id: user.id,
+        email: normalizedEmail,
+        plan: targetPlan,
+        status: 'active',
+        current_period_end: targetPlan === 'pro' ? periodEndIso : null,
+        cancel_at_period_end: false,
+        interval_months: targetPlan === 'pro' ? months : 1,
+        stripe_customer_id: subscription?.stripe_customer_id || null,
+        stripe_subscription_id: subscription?.stripe_subscription_id || null,
+        stripe_session_id: subscription?.stripe_session_id || null,
+        updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+    if (subErr) { sendJson(res, 500, { error: subErr.message }); return; }
+
+    const profilePayload = targetPlan === 'pro'
+        ? { id: user.id, plan: 'pro' }
+        : { id: user.id, plan: 'free', free_trial_ends_at: periodEndIso };
+
+    const { error: profErr } = await supabase.from('profiles').upsert(profilePayload, { onConflict: 'id' });
+    if (profErr) { sendJson(res, 500, { error: profErr.message }); return; }
+
+    sendJson(res, 200, {
+        plan: targetPlan,
+        current_period_end: periodEndIso,
+        plan_status: 'active',
+        auto_renew: false,
+        interval_months: targetPlan === 'pro' ? months : 1,
+        access_expired: false,
+    });
+}
+
 async function handleMyUsage(req, res) {
     const authorization = req.headers.authorization || '';
     const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
@@ -5688,6 +5746,10 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'POST' && req.url === '/api/admin/reactivate-user') {
         try { await handleAdminReactivateUser(req, res); } catch (e) { sendJson(res, 500, { error: e.message }); }
+        return;
+    }
+    if (req.method === 'POST' && req.url === '/api/admin/set-user-plan') {
+        try { await handleAdminSetUserPlan(req, res); } catch (e) { sendJson(res, 500, { error: e.message }, req); }
         return;
     }
     if (req.method === 'POST' && req.url === '/api/send-email') {
